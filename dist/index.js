@@ -27,12 +27,12 @@ import require$$6 from 'string_decoder';
 import require$$0$b from 'diagnostics_channel';
 import require$$2$4 from 'child_process';
 import require$$6$1 from 'timers';
-import require$$1$6 from 'node:path';
+import require$$0$c from 'node:os';
+import require$$1$5 from 'node:path';
 import require$$1$7 from 'node:querystring';
 import require$$3$3 from 'node:zlib';
-import require$$1$5 from 'tty';
-import require$$0$c from 'node:fs';
-import require$$0$d from 'node:os';
+import require$$1$6 from 'tty';
+import require$$0$d from 'node:fs';
 
 var commonjsGlobal = typeof globalThis !== 'undefined' ? globalThis : typeof window !== 'undefined' ? window : typeof global !== 'undefined' ? global : typeof self !== 'undefined' ? self : {};
 
@@ -45,7 +45,11 @@ function getAugmentedNamespace(n) {
   var f = n.default;
 	if (typeof f == "function") {
 		var a = function a () {
-			if (this instanceof a) {
+			var isInstance = false;
+      try {
+        isInstance = this instanceof a;
+      } catch {}
+			if (isInstance) {
         return Reflect.construct(f, arguments, this.constructor);
 			}
 			return f.apply(this, arguments);
@@ -31238,6 +31242,400 @@ var githubExports = requireGithub();
 
 var dist$3 = {};
 
+var errors = {};
+
+var hasRequiredErrors;
+
+function requireErrors () {
+	if (hasRequiredErrors) return errors;
+	hasRequiredErrors = 1;
+	Object.defineProperty(errors, "__esModule", { value: true });
+	errors.ErrorCode = void 0;
+	errors.errorWithCode = errorWithCode;
+	errors.requestErrorWithOriginal = requestErrorWithOriginal;
+	errors.httpErrorFromResponse = httpErrorFromResponse;
+	errors.platformErrorFromResult = platformErrorFromResult;
+	errors.rateLimitedErrorWithDelay = rateLimitedErrorWithDelay;
+	/**
+	 * A dictionary of codes for errors produced by this package
+	 */
+	var ErrorCode;
+	(function (ErrorCode) {
+	    // general error
+	    ErrorCode["RequestError"] = "slack_webapi_request_error";
+	    ErrorCode["HTTPError"] = "slack_webapi_http_error";
+	    ErrorCode["PlatformError"] = "slack_webapi_platform_error";
+	    ErrorCode["RateLimitedError"] = "slack_webapi_rate_limited_error";
+	    // file uploads errors
+	    ErrorCode["FileUploadInvalidArgumentsError"] = "slack_webapi_file_upload_invalid_args_error";
+	    ErrorCode["FileUploadReadFileDataError"] = "slack_webapi_file_upload_read_file_data_error";
+	})(ErrorCode || (errors.ErrorCode = ErrorCode = {}));
+	/**
+	 * Factory for producing a {@link CodedError} from a generic error
+	 */
+	function errorWithCode(error, code) {
+	    // NOTE: might be able to return something more specific than a CodedError with conditional typing
+	    const codedError = error;
+	    codedError.code = code;
+	    return codedError;
+	}
+	/**
+	 * A factory to create WebAPIRequestError objects
+	 * @param original - original error
+	 * @param attachOriginal - config indicating if 'original' property should be added on the error object
+	 */
+	function requestErrorWithOriginal(original, attachOriginal) {
+	    const error = errorWithCode(new Error(`A request error occurred: ${original.message}`), ErrorCode.RequestError);
+	    if (attachOriginal) {
+	        error.original = original;
+	    }
+	    return error;
+	}
+	/**
+	 * A factory to create WebAPIHTTPError objects
+	 * @param response - original error
+	 */
+	function httpErrorFromResponse(response) {
+	    const error = errorWithCode(new Error(`An HTTP protocol error occurred: statusCode = ${response.status}`), ErrorCode.HTTPError);
+	    error.statusCode = response.status;
+	    error.statusMessage = response.statusText;
+	    const nonNullHeaders = {};
+	    for (const k of Object.keys(response.headers)) {
+	        if (k && response.headers[k]) {
+	            nonNullHeaders[k] = response.headers[k];
+	        }
+	    }
+	    error.headers = nonNullHeaders;
+	    error.body = response.data;
+	    return error;
+	}
+	/**
+	 * A factory to create WebAPIPlatformError objects
+	 * @param result - Web API call result
+	 */
+	function platformErrorFromResult(result) {
+	    const error = errorWithCode(new Error(`An API error occurred: ${result.error}`), ErrorCode.PlatformError);
+	    error.data = result;
+	    return error;
+	}
+	/**
+	 * A factory to create WebAPIRateLimitedError objects
+	 * @param retrySec - Number of seconds that the request can be retried in
+	 */
+	function rateLimitedErrorWithDelay(retrySec) {
+	    const error = errorWithCode(new Error(`A rate-limit has been reached, you may retry this request in ${retrySec} seconds`), ErrorCode.RateLimitedError);
+	    error.retryAfter = retrySec;
+	    return error;
+	}
+	
+	return errors;
+}
+
+var instrument = {};
+
+var name = "@slack/web-api";
+var version = "7.10.0";
+var require$$2 = {
+	name: name,
+	version: version};
+
+var hasRequiredInstrument;
+
+function requireInstrument () {
+	if (hasRequiredInstrument) return instrument;
+	hasRequiredInstrument = 1;
+	var __createBinding = (instrument && instrument.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+	    if (k2 === undefined) k2 = k;
+	    var desc = Object.getOwnPropertyDescriptor(m, k);
+	    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+	      desc = { enumerable: true, get: function() { return m[k]; } };
+	    }
+	    Object.defineProperty(o, k2, desc);
+	}) : (function(o, m, k, k2) {
+	    if (k2 === undefined) k2 = k;
+	    o[k2] = m[k];
+	}));
+	var __setModuleDefault = (instrument && instrument.__setModuleDefault) || (Object.create ? (function(o, v) {
+	    Object.defineProperty(o, "default", { enumerable: true, value: v });
+	}) : function(o, v) {
+	    o["default"] = v;
+	});
+	var __importStar = (instrument && instrument.__importStar) || (function () {
+	    var ownKeys = function(o) {
+	        ownKeys = Object.getOwnPropertyNames || function (o) {
+	            var ar = [];
+	            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+	            return ar;
+	        };
+	        return ownKeys(o);
+	    };
+	    return function (mod) {
+	        if (mod && mod.__esModule) return mod;
+	        var result = {};
+	        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+	        __setModuleDefault(result, mod);
+	        return result;
+	    };
+	})();
+	Object.defineProperty(instrument, "__esModule", { value: true });
+	instrument.addAppMetadata = addAppMetadata;
+	instrument.getUserAgent = getUserAgent;
+	const os = __importStar(require$$0$c);
+	const node_path_1 = require$$1$5;
+	const packageJson = require$$2;
+	/**
+	 * Replaces occurrences of '/' with ':' in a string, since '/' is meaningful inside User-Agent strings as a separator.
+	 */
+	function replaceSlashes(s) {
+	    return s.replace('/', ':');
+	}
+	// TODO: for the deno build (see the `npm run build:deno` npm run script), we could replace the `os-browserify` npm
+	// module shim with our own shim leveraging the deno beta compatibility layer for node's `os` module (for more info
+	// see https://deno.land/std@0.116.0/node/os.ts). At the time of writing this TODO (2021/11/25), this required deno
+	// v1.16.2 and use of the --unstable flag. Once support for this exists without the --unstable flag, we can improve
+	// the `os` module deno shim to correctly report operating system from a deno runtime. Until then, the below `os`-
+	// based code will report "browser/undefined" from a deno runtime.
+	const baseUserAgent = `${replaceSlashes(packageJson.name)}/${packageJson.version} ` +
+	    `${(0, node_path_1.basename)(process.title)}/${process.version.replace('v', '')} ` +
+	    `${os.platform()}/${os.release()}`;
+	const appMetadata = {};
+	/**
+	 * Appends the app metadata into the User-Agent value
+	 * @param appMetadata.name - name of tool to be counted in instrumentation
+	 * @param appMetadata.version - version of tool to be counted in instrumentation
+	 */
+	function addAppMetadata({ name, version }) {
+	    appMetadata[replaceSlashes(name)] = version;
+	}
+	/**
+	 * Returns the current User-Agent value for instrumentation
+	 */
+	function getUserAgent() {
+	    const appIdentifier = Object.entries(appMetadata)
+	        .map(([name, version]) => `${name}/${version}`)
+	        .join(' ');
+	    // only prepend the appIdentifier when it's not empty
+	    return (appIdentifier.length > 0 ? `${appIdentifier} ` : '') + baseUserAgent;
+	}
+	
+	return instrument;
+}
+
+var logger = {};
+
+var dist$2 = {};
+
+var hasRequiredDist$3;
+
+function requireDist$3 () {
+	if (hasRequiredDist$3) return dist$2;
+	hasRequiredDist$3 = 1;
+	(function (exports) {
+		/* eslint-disable no-console */
+		Object.defineProperty(exports, "__esModule", { value: true });
+		exports.ConsoleLogger = exports.LogLevel = void 0;
+		/**
+		 * Severity levels for log entries
+		 */
+		var LogLevel;
+		(function (LogLevel) {
+		    LogLevel["ERROR"] = "error";
+		    LogLevel["WARN"] = "warn";
+		    LogLevel["INFO"] = "info";
+		    LogLevel["DEBUG"] = "debug";
+		})(LogLevel = exports.LogLevel || (exports.LogLevel = {}));
+		/**
+		 * Default logger which logs to stdout and stderr
+		 */
+		class ConsoleLogger {
+		    constructor() {
+		        this.level = LogLevel.INFO;
+		        this.name = '';
+		    }
+		    getLevel() {
+		        return this.level;
+		    }
+		    /**
+		     * Sets the instance's log level so that only messages which are equal or more severe are output to the console.
+		     */
+		    setLevel(level) {
+		        this.level = level;
+		    }
+		    /**
+		     * Set the instance's name, which will appear on each log line before the message.
+		     */
+		    setName(name) {
+		        this.name = name;
+		    }
+		    /**
+		     * Log a debug message
+		     */
+		    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+		    debug(...msg) {
+		        if (ConsoleLogger.isMoreOrEqualSevere(LogLevel.DEBUG, this.level)) {
+		            console.debug(ConsoleLogger.labels.get(LogLevel.DEBUG), this.name, ...msg);
+		        }
+		    }
+		    /**
+		     * Log an info message
+		     */
+		    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+		    info(...msg) {
+		        if (ConsoleLogger.isMoreOrEqualSevere(LogLevel.INFO, this.level)) {
+		            console.info(ConsoleLogger.labels.get(LogLevel.INFO), this.name, ...msg);
+		        }
+		    }
+		    /**
+		     * Log a warning message
+		     */
+		    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+		    warn(...msg) {
+		        if (ConsoleLogger.isMoreOrEqualSevere(LogLevel.WARN, this.level)) {
+		            console.warn(ConsoleLogger.labels.get(LogLevel.WARN), this.name, ...msg);
+		        }
+		    }
+		    /**
+		     * Log an error message
+		     */
+		    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+		    error(...msg) {
+		        if (ConsoleLogger.isMoreOrEqualSevere(LogLevel.ERROR, this.level)) {
+		            console.error(ConsoleLogger.labels.get(LogLevel.ERROR), this.name, ...msg);
+		        }
+		    }
+		    /**
+		     * Helper to compare two log levels and determine if a is equal or more severe than b
+		     */
+		    static isMoreOrEqualSevere(a, b) {
+		        return ConsoleLogger.severity[a] >= ConsoleLogger.severity[b];
+		    }
+		}
+		exports.ConsoleLogger = ConsoleLogger;
+		/** Map of labels for each log level */
+		ConsoleLogger.labels = (() => {
+		    const entries = Object.entries(LogLevel);
+		    const map = entries.map(([key, value]) => [value, `[${key}] `]);
+		    return new Map(map);
+		})();
+		/** Map of severity as comparable numbers for each log level */
+		ConsoleLogger.severity = {
+		    [LogLevel.ERROR]: 400,
+		    [LogLevel.WARN]: 300,
+		    [LogLevel.INFO]: 200,
+		    [LogLevel.DEBUG]: 100,
+		};
+		
+	} (dist$2));
+	return dist$2;
+}
+
+var hasRequiredLogger;
+
+function requireLogger () {
+	if (hasRequiredLogger) return logger;
+	hasRequiredLogger = 1;
+	(function (exports) {
+		Object.defineProperty(exports, "__esModule", { value: true });
+		exports.LogLevel = void 0;
+		exports.getLogger = getLogger;
+		const logger_1 = requireDist$3();
+		var logger_2 = requireDist$3();
+		Object.defineProperty(exports, "LogLevel", { enumerable: true, get: function () { return logger_2.LogLevel; } });
+		let instanceCount = 0;
+		/**
+		 * INTERNAL interface for getting or creating a named Logger.
+		 */
+		function getLogger(name, level, existingLogger) {
+		    // Get a unique ID for the logger.
+		    const instanceId = instanceCount;
+		    instanceCount += 1;
+		    // Set up the logger.
+		    const logger = (() => {
+		        if (existingLogger !== undefined) {
+		            return existingLogger;
+		        }
+		        return new logger_1.ConsoleLogger();
+		    })();
+		    logger.setName(`web-api:${name}:${instanceId}`);
+		    if (level !== undefined) {
+		        logger.setLevel(level);
+		    }
+		    return logger;
+		}
+		
+	} (logger));
+	return logger;
+}
+
+var retryPolicies = {};
+
+var hasRequiredRetryPolicies;
+
+function requireRetryPolicies () {
+	if (hasRequiredRetryPolicies) return retryPolicies;
+	hasRequiredRetryPolicies = 1;
+	(function (exports) {
+		Object.defineProperty(exports, "__esModule", { value: true });
+		exports.rapidRetryPolicy = exports.fiveRetriesInFiveMinutes = exports.tenRetriesInAboutThirtyMinutes = void 0;
+		/**
+		 * The default retry policy. Retry up to 10 times, over the span of about 30 minutes. It's not exact because
+		 * randomization has been added to prevent a stampeding herd problem (if all instances in your application are retrying
+		 * a request at the exact same intervals, they are more likely to cause failures for each other).
+		 */
+		exports.tenRetriesInAboutThirtyMinutes = {
+		    retries: 10,
+		    factor: 1.96821,
+		    randomize: true,
+		};
+		/**
+		 * Short & sweet, five retries in five minutes and then bail.
+		 */
+		exports.fiveRetriesInFiveMinutes = {
+		    retries: 5,
+		    factor: 3.86,
+		};
+		/**
+		 * This policy is just to keep the tests running fast.
+		 */
+		exports.rapidRetryPolicy = {
+		    minTimeout: 0,
+		    maxTimeout: 1,
+		};
+		const policies = {
+		    tenRetriesInAboutThirtyMinutes: exports.tenRetriesInAboutThirtyMinutes,
+		    fiveRetriesInFiveMinutes: exports.fiveRetriesInFiveMinutes,
+		    rapidRetryPolicy: exports.rapidRetryPolicy,
+		};
+		exports.default = policies;
+		
+	} (retryPolicies));
+	return retryPolicies;
+}
+
+var request = {};
+
+var hasRequiredRequest;
+
+function requireRequest () {
+	if (hasRequiredRequest) return request;
+	hasRequiredRequest = 1;
+	Object.defineProperty(request, "__esModule", { value: true });
+	
+	return request;
+}
+
+var response = {};
+
+var hasRequiredResponse;
+
+function requireResponse () {
+	if (hasRequiredResponse) return response;
+	hasRequiredResponse = 1;
+	Object.defineProperty(response, "__esModule", { value: true });
+	
+	return response;
+}
+
 var WebClient = {};
 
 var delayed_stream;
@@ -43941,7 +44339,7 @@ function requireGetIntrinsic () {
 					if (!allowMissing) {
 						throw new $TypeError('base intrinsic for ' + name + ' exists, but the property is not available.');
 					}
-					return void 0;
+					return void undefined$1;
 				}
 				if ($gOPD && (i + 1) >= parts.length) {
 					var desc = $gOPD(value, part);
@@ -44066,6 +44464,7 @@ function requireForm_data () {
 	var parseUrl = require$$0$a.parse;
 	var fs = require$$1;
 	var Stream = require$$0$6.Stream;
+	var crypto = require$$0$2;
 	var mime = requireMimeTypes();
 	var asynckit = requireAsynckit();
 	var setToStringTag = /*@__PURE__*/ requireEsSetTostringtag();
@@ -44403,12 +44802,7 @@ function requireForm_data () {
 	  // This generates a 50 character boundary similar to those used by Firefox.
 
 	  // They are optimized for boyer-moore parsing.
-	  var boundary = '--------------------------';
-	  for (var i = 0; i < 24; i++) {
-	    boundary += Math.floor(Math.random() * 10).toString(16);
-	  }
-
-	  this._boundary = boundary;
+	  this._boundary = '--------------------------' + crypto.randomBytes(12).toString('hex');
 	};
 
 	// Note: getLengthSync DOESN'T calculate streams length
@@ -45458,7 +45852,7 @@ function requireSupportsColor () {
 	if (hasRequiredSupportsColor) return supportsColor_1;
 	hasRequiredSupportsColor = 1;
 	const os = require$$0$1;
-	const tty = require$$1$5;
+	const tty = require$$1$6;
 	const hasFlag = requireHasFlag();
 
 	const {env} = process;
@@ -45604,7 +45998,7 @@ function requireNode () {
 	if (hasRequiredNode) return node.exports;
 	hasRequiredNode = 1;
 	(function (module, exports) {
-		const tty = require$$1$5;
+		const tty = require$$1$6;
 		const util = require$$0$3;
 
 		/**
@@ -46603,7 +46997,7 @@ function requireFollowRedirects () {
 	return followRedirects.exports;
 }
 
-/*! Axios v1.9.0 Copyright (c) 2025 Matt Zabriskie and contributors */
+/*! Axios v1.11.0 Copyright (c) 2025 Matt Zabriskie and contributors */
 
 var axios_1;
 var hasRequiredAxios;
@@ -46778,6 +47172,27 @@ function requireAxios () {
 	};
 
 	/**
+	 * Determine if a value is an empty object (safely handles Buffers)
+	 *
+	 * @param {*} val The value to test
+	 *
+	 * @returns {boolean} True if value is an empty object, otherwise false
+	 */
+	const isEmptyObject = (val) => {
+	  // Early return for non-objects or Buffers to prevent RangeError
+	  if (!isObject(val) || isBuffer(val)) {
+	    return false;
+	  }
+	  
+	  try {
+	    return Object.keys(val).length === 0 && Object.getPrototypeOf(val) === Object.prototype;
+	  } catch (e) {
+	    // Fallback for any other objects that might cause RangeError with Object.keys()
+	    return false;
+	  }
+	};
+
+	/**
 	 * Determine if a value is a Date
 	 *
 	 * @param {*} val The value to test
@@ -46899,6 +47314,11 @@ function requireAxios () {
 	      fn.call(null, obj[i], i, obj);
 	    }
 	  } else {
+	    // Buffer check
+	    if (isBuffer(obj)) {
+	      return;
+	    }
+
 	    // Iterate over object keys
 	    const keys = allOwnKeys ? Object.getOwnPropertyNames(obj) : Object.keys(obj);
 	    const len = keys.length;
@@ -46912,6 +47332,10 @@ function requireAxios () {
 	}
 
 	function findKey(obj, key) {
+	  if (isBuffer(obj)){
+	    return null;
+	  }
+
 	  key = key.toLowerCase();
 	  const keys = Object.keys(obj);
 	  let i = keys.length;
@@ -47265,6 +47689,11 @@ function requireAxios () {
 	        return;
 	      }
 
+	      //Buffer check
+	      if (isBuffer(source)) {
+	        return source;
+	      }
+
 	      if(!('toJSON' in source)) {
 	        stack[i] = source;
 	        const target = isArray(source) ? [] : {};
@@ -47336,6 +47765,7 @@ function requireAxios () {
 	  isBoolean,
 	  isObject,
 	  isPlainObject,
+	  isEmptyObject,
 	  isReadableStream,
 	  isRequest,
 	  isResponse,
@@ -47595,6 +48025,10 @@ function requireAxios () {
 
 	    if (utils$1.isDate(value)) {
 	      return value.toISOString();
+	    }
+
+	    if (utils$1.isBoolean(value)) {
+	      return value.toString();
 	    }
 
 	    if (!useBlob && utils$1.isBlob(value)) {
@@ -47981,7 +48415,7 @@ function requireAxios () {
 	};
 
 	function toURLEncodedForm(data, options) {
-	  return toFormData(data, new platform.classes.URLSearchParams(), Object.assign({
+	  return toFormData(data, new platform.classes.URLSearchParams(), {
 	    visitor: function(value, key, path, helpers) {
 	      if (platform.isNode && utils$1.isBuffer(value)) {
 	        this.append(key, value.toString('base64'));
@@ -47989,8 +48423,9 @@ function requireAxios () {
 	      }
 
 	      return helpers.defaultVisitor.apply(this, arguments);
-	    }
-	  }, options));
+	    },
+	    ...options
+	  });
 	}
 
 	/**
@@ -48713,7 +49148,7 @@ function requireAxios () {
 	  return requestedURL;
 	}
 
-	const VERSION = "1.9.0";
+	const VERSION = "1.11.0";
 
 	function parseProtocol(url) {
 	  const match = /^([-+\w]{1,25})(:?\/\/|:)/.exec(url);
@@ -49141,7 +49576,7 @@ function requireAxios () {
 	      clearTimeout(timer);
 	      timer = null;
 	    }
-	    fn.apply(null, args);
+	    fn(...args);
 	  };
 
 	  const throttled = (...args) => {
@@ -50015,7 +50450,7 @@ function requireAxios () {
 	    headers: (a, b , prop) => mergeDeepProperties(headersToObject(a), headersToObject(b),prop, true)
 	  };
 
-	  utils$1.forEach(Object.keys(Object.assign({}, config1, config2)), function computeConfigValue(prop) {
+	  utils$1.forEach(Object.keys({...config1, ...config2}), function computeConfigValue(prop) {
 	    const merge = mergeMap[prop] || mergeDeepProperties;
 	    const configValue = merge(config1[prop], config2[prop], prop);
 	    (utils$1.isUndefined(configValue) && merge !== mergeDirectKeys) || (config[prop] = configValue);
@@ -50550,7 +50985,7 @@ function requireAxios () {
 	      credentials: isCredentialsSupported ? withCredentials : undefined
 	    });
 
-	    let response = await fetch(request);
+	    let response = await fetch(request, fetchOptions);
 
 	    const isStreamResponse = supportsResponseStream && (responseType === 'stream' || responseType === 'response');
 
@@ -50993,8 +51428,8 @@ function requireAxios () {
 
 	    if (!synchronousRequestInterceptors) {
 	      const chain = [dispatchRequest.bind(this), undefined];
-	      chain.unshift.apply(chain, requestInterceptorChain);
-	      chain.push.apply(chain, responseInterceptorChain);
+	      chain.unshift(...requestInterceptorChain);
+	      chain.push(...responseInterceptorChain);
 	      len = chain.length;
 
 	      promise = Promise.resolve(config);
@@ -51461,7 +51896,7 @@ function requireIsStream () {
 	return isStream_1;
 }
 
-var dist$2 = {};
+var dist$1 = {};
 
 var eventemitter3$1 = {exports: {}};
 
@@ -51970,12 +52405,12 @@ function requirePriorityQueue () {
 	return priorityQueue;
 }
 
-var hasRequiredDist$3;
+var hasRequiredDist$2;
 
-function requireDist$3 () {
-	if (hasRequiredDist$3) return dist$2;
-	hasRequiredDist$3 = 1;
-	Object.defineProperty(dist$2, "__esModule", { value: true });
+function requireDist$2 () {
+	if (hasRequiredDist$2) return dist$1;
+	hasRequiredDist$2 = 1;
+	Object.defineProperty(dist$1, "__esModule", { value: true });
 	const EventEmitter = requireEventemitter3$1();
 	const p_timeout_1 = requirePTimeout();
 	const priority_queue_1 = requirePriorityQueue();
@@ -52252,8 +52687,8 @@ function requireDist$3 () {
 	        this._timeout = milliseconds;
 	    }
 	}
-	dist$2.default = PQueue;
-	return dist$2;
+	dist$1.default = PQueue;
+	return dist$1;
 }
 
 var pRetry = {exports: {}};
@@ -52643,95 +53078,6 @@ function requirePRetry () {
 	return pRetry.exports;
 }
 
-var errors = {};
-
-var hasRequiredErrors;
-
-function requireErrors () {
-	if (hasRequiredErrors) return errors;
-	hasRequiredErrors = 1;
-	Object.defineProperty(errors, "__esModule", { value: true });
-	errors.ErrorCode = void 0;
-	errors.errorWithCode = errorWithCode;
-	errors.requestErrorWithOriginal = requestErrorWithOriginal;
-	errors.httpErrorFromResponse = httpErrorFromResponse;
-	errors.platformErrorFromResult = platformErrorFromResult;
-	errors.rateLimitedErrorWithDelay = rateLimitedErrorWithDelay;
-	/**
-	 * A dictionary of codes for errors produced by this package
-	 */
-	var ErrorCode;
-	(function (ErrorCode) {
-	    // general error
-	    ErrorCode["RequestError"] = "slack_webapi_request_error";
-	    ErrorCode["HTTPError"] = "slack_webapi_http_error";
-	    ErrorCode["PlatformError"] = "slack_webapi_platform_error";
-	    ErrorCode["RateLimitedError"] = "slack_webapi_rate_limited_error";
-	    // file uploads errors
-	    ErrorCode["FileUploadInvalidArgumentsError"] = "slack_webapi_file_upload_invalid_args_error";
-	    ErrorCode["FileUploadReadFileDataError"] = "slack_webapi_file_upload_read_file_data_error";
-	})(ErrorCode || (errors.ErrorCode = ErrorCode = {}));
-	/**
-	 * Factory for producing a {@link CodedError} from a generic error
-	 */
-	function errorWithCode(error, code) {
-	    // NOTE: might be able to return something more specific than a CodedError with conditional typing
-	    const codedError = error;
-	    codedError.code = code;
-	    return codedError;
-	}
-	/**
-	 * A factory to create WebAPIRequestError objects
-	 * @param original - original error
-	 * @param attachOriginal - config indicating if 'original' property should be added on the error object
-	 */
-	function requestErrorWithOriginal(original, attachOriginal) {
-	    const error = errorWithCode(new Error(`A request error occurred: ${original.message}`), ErrorCode.RequestError);
-	    if (attachOriginal) {
-	        error.original = original;
-	    }
-	    return error;
-	}
-	/**
-	 * A factory to create WebAPIHTTPError objects
-	 * @param response - original error
-	 */
-	function httpErrorFromResponse(response) {
-	    const error = errorWithCode(new Error(`An HTTP protocol error occurred: statusCode = ${response.status}`), ErrorCode.HTTPError);
-	    error.statusCode = response.status;
-	    error.statusMessage = response.statusText;
-	    const nonNullHeaders = {};
-	    for (const k of Object.keys(response.headers)) {
-	        if (k && response.headers[k]) {
-	            nonNullHeaders[k] = response.headers[k];
-	        }
-	    }
-	    error.headers = nonNullHeaders;
-	    error.body = response.data;
-	    return error;
-	}
-	/**
-	 * A factory to create WebAPIPlatformError objects
-	 * @param result - Web API call result
-	 */
-	function platformErrorFromResult(result) {
-	    const error = errorWithCode(new Error(`An API error occurred: ${result.error}`), ErrorCode.PlatformError);
-	    error.data = result;
-	    return error;
-	}
-	/**
-	 * A factory to create WebAPIRateLimitedError objects
-	 * @param retrySec - Number of seconds that the request can be retried in
-	 */
-	function rateLimitedErrorWithDelay(retrySec) {
-	    const error = errorWithCode(new Error(`A rate-limit has been reached, you may retry this request in ${retrySec} seconds`), ErrorCode.RateLimitedError);
-	    error.retryAfter = retrySec;
-	    return error;
-	}
-	
-	return errors;
-}
-
 var fileUpload = {};
 
 var hasRequiredFileUpload;
@@ -52772,7 +53118,7 @@ function requireFileUpload () {
 	fileUpload.buildChannelsWarning = buildChannelsWarning;
 	fileUpload.buildMultipleChannelsErrorMsg = buildMultipleChannelsErrorMsg;
 	fileUpload.buildInvalidFilesUploadParamError = buildInvalidFilesUploadParamError;
-	const node_fs_1 = require$$0$c;
+	const node_fs_1 = require$$0$d;
 	const node_stream_1 = require$$0$8;
 	const errors_1 = requireErrors();
 	function getFileUploadJob(options, logger) {
@@ -52788,6 +53134,7 @@ function requireFileUpload () {
 	        const fileUploadJob = {
 	            // supplied by user
 	            alt_text: options.alt_text,
+	            blocks: options.blocks,
 	            channel_id: (_a = options.channels) !== null && _a !== void 0 ? _a : options.channel_id,
 	            filename: (_b = options.filename) !== null && _b !== void 0 ? _b : fileName,
 	            initial_comment: options.initial_comment,
@@ -52845,13 +53192,13 @@ function requireFileUpload () {
 	                // ensure no omitted properties included in files_upload entry
 	                // these properties are valid only at the top-level, not
 	                // inside file_uploads.
-	                const { channel_id, channels, initial_comment, thread_ts } = upload;
-	                if (channel_id || channels || initial_comment || thread_ts) {
+	                const { blocks, channel_id, channels, initial_comment, thread_ts } = upload;
+	                if (blocks || channel_id || channels || initial_comment || thread_ts) {
 	                    throw (0, errors_1.errorWithCode)(new Error(buildInvalidFilesUploadParamError()), errors_1.ErrorCode.FileUploadInvalidArgumentsError);
 	                }
 	                // takes any channel_id, initial_comment and thread_ts
 	                // supplied at the top level.
-	                const uploadJobArgs = Object.assign(Object.assign({}, upload), { channels: options.channels, channel_id: options.channel_id, initial_comment: options.initial_comment });
+	                const uploadJobArgs = Object.assign(Object.assign({}, upload), { blocks: options.blocks, channels: options.channels, channel_id: options.channel_id, initial_comment: options.initial_comment });
 	                if ('thread_ts' in options) {
 	                    uploadJobArgs.thread_ts = options.thread_ts;
 	                }
@@ -52891,7 +53238,7 @@ function requireFileUpload () {
 	                    const dataBuffer = (0, node_fs_1.readFileSync)(file);
 	                    return dataBuffer;
 	                }
-	                catch (error) {
+	                catch (_err) {
 	                    throw (0, errors_1.errorWithCode)(new Error(`Unable to resolve file data for ${file}. Please supply a filepath string, or binary data Buffer or String directly.`), errors_1.ErrorCode.FileUploadInvalidArgumentsError);
 	                }
 	            }
@@ -52937,8 +53284,8 @@ function requireFileUpload () {
 	}
 	/**
 	 * Filters through all fileUploads and groups them into jobs for completion
-	 * based on combination of channel_id, thread_ts, initial_comment.
-	 * {@link https://api.slack.com/methods/files.completeUploadExternal files.completeUploadExternal} allows for multiple
+	 * based on combination of channel_id, thread_ts, initial_comment, blocks.
+	 * {@link https://docs.slack.dev/reference/methods/files.completeUploadExternal files.completeUploadExternal} allows for multiple
 	 * files to be uploaded with a message (`initial_comment`), and as a threaded message (`thread_ts`)
 	 * In order to be grouped together, file uploads must have like properties.
 	 * @param fileUploads
@@ -52947,13 +53294,15 @@ function requireFileUpload () {
 	function getAllFileUploadsToComplete(fileUploads) {
 	    const toComplete = {};
 	    for (const upload of fileUploads) {
-	        const { channel_id, thread_ts, initial_comment, file_id, title } = upload;
+	        const { blocks, channel_id, thread_ts, initial_comment, file_id, title } = upload;
 	        if (file_id) {
-	            const compareString = `:::${channel_id}:::${thread_ts}:::${initial_comment}`;
+	            const compareString = `:::${channel_id}:::${thread_ts}:::${initial_comment}:::${JSON.stringify(blocks)}`;
+	            // biome-ignore lint/suspicious/noPrototypeBuiltins: TODO use hasOwn instead of hasOwnProperty
 	            if (!Object.prototype.hasOwnProperty.call(toComplete, compareString)) {
 	                toComplete[compareString] = {
 	                    files: [{ id: file_id, title }],
 	                    channel_id,
+	                    blocks,
 	                    initial_comment,
 	                };
 	                if (thread_ts && channel_id) {
@@ -53106,8 +53455,8 @@ function requireFileUpload () {
 	    return 'Sharing files with multiple channels is no longer supported in v2. Share files in each channel separately instead.';
 	}
 	function buildInvalidFilesUploadParamError() {
-	    return ('You may supply file_uploads only for a single channel, comment, thread respectively. ' +
-	        'Therefore, please supply any channel_id, initial_comment, thread_ts in the top-layer.');
+	    return ('You may supply file_uploads only for a single channel, message, or thread respectively. ' +
+	        'Therefore, please supply any channel_id, initial_comment or blocks, or thread_ts in the top-layer.');
 	}
 	
 	return fileUpload;
@@ -53134,242 +53483,6 @@ function requireHelpers () {
 	}
 	
 	return helpers;
-}
-
-var instrument = {};
-
-var name = "@slack/web-api";
-var version = "7.9.2";
-var require$$2 = {
-	name: name,
-	version: version};
-
-var hasRequiredInstrument;
-
-function requireInstrument () {
-	if (hasRequiredInstrument) return instrument;
-	hasRequiredInstrument = 1;
-	var __createBinding = (instrument && instrument.__createBinding) || (Object.create ? (function(o, m, k, k2) {
-	    if (k2 === undefined) k2 = k;
-	    var desc = Object.getOwnPropertyDescriptor(m, k);
-	    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
-	      desc = { enumerable: true, get: function() { return m[k]; } };
-	    }
-	    Object.defineProperty(o, k2, desc);
-	}) : (function(o, m, k, k2) {
-	    if (k2 === undefined) k2 = k;
-	    o[k2] = m[k];
-	}));
-	var __setModuleDefault = (instrument && instrument.__setModuleDefault) || (Object.create ? (function(o, v) {
-	    Object.defineProperty(o, "default", { enumerable: true, value: v });
-	}) : function(o, v) {
-	    o["default"] = v;
-	});
-	var __importStar = (instrument && instrument.__importStar) || (function () {
-	    var ownKeys = function(o) {
-	        ownKeys = Object.getOwnPropertyNames || function (o) {
-	            var ar = [];
-	            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
-	            return ar;
-	        };
-	        return ownKeys(o);
-	    };
-	    return function (mod) {
-	        if (mod && mod.__esModule) return mod;
-	        var result = {};
-	        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
-	        __setModuleDefault(result, mod);
-	        return result;
-	    };
-	})();
-	Object.defineProperty(instrument, "__esModule", { value: true });
-	instrument.addAppMetadata = addAppMetadata;
-	instrument.getUserAgent = getUserAgent;
-	const os = __importStar(require$$0$d);
-	const node_path_1 = require$$1$6;
-	const packageJson = require$$2;
-	/**
-	 * Replaces occurrences of '/' with ':' in a string, since '/' is meaningful inside User-Agent strings as a separator.
-	 */
-	function replaceSlashes(s) {
-	    return s.replace('/', ':');
-	}
-	// TODO: for the deno build (see the `npm run build:deno` npm run script), we could replace the `os-browserify` npm
-	// module shim with our own shim leveraging the deno beta compatibility layer for node's `os` module (for more info
-	// see https://deno.land/std@0.116.0/node/os.ts). At the time of writing this TODO (2021/11/25), this required deno
-	// v1.16.2 and use of the --unstable flag. Once support for this exists without the --unstable flag, we can improve
-	// the `os` module deno shim to correctly report operating system from a deno runtime. Until then, the below `os`-
-	// based code will report "browser/undefined" from a deno runtime.
-	const baseUserAgent = `${replaceSlashes(packageJson.name)}/${packageJson.version} ` +
-	    `${(0, node_path_1.basename)(process.title)}/${process.version.replace('v', '')} ` +
-	    `${os.platform()}/${os.release()}`;
-	const appMetadata = {};
-	/**
-	 * Appends the app metadata into the User-Agent value
-	 * @param appMetadata.name - name of tool to be counted in instrumentation
-	 * @param appMetadata.version - version of tool to be counted in instrumentation
-	 */
-	function addAppMetadata({ name, version }) {
-	    appMetadata[replaceSlashes(name)] = version;
-	}
-	/**
-	 * Returns the current User-Agent value for instrumentation
-	 */
-	function getUserAgent() {
-	    const appIdentifier = Object.entries(appMetadata)
-	        .map(([name, version]) => `${name}/${version}`)
-	        .join(' ');
-	    // only prepend the appIdentifier when its not empty
-	    return (appIdentifier.length > 0 ? `${appIdentifier} ` : '') + baseUserAgent;
-	}
-	
-	return instrument;
-}
-
-var logger = {};
-
-var dist$1 = {};
-
-var hasRequiredDist$2;
-
-function requireDist$2 () {
-	if (hasRequiredDist$2) return dist$1;
-	hasRequiredDist$2 = 1;
-	(function (exports) {
-		/* eslint-disable no-console */
-		Object.defineProperty(exports, "__esModule", { value: true });
-		exports.ConsoleLogger = exports.LogLevel = void 0;
-		/**
-		 * Severity levels for log entries
-		 */
-		var LogLevel;
-		(function (LogLevel) {
-		    LogLevel["ERROR"] = "error";
-		    LogLevel["WARN"] = "warn";
-		    LogLevel["INFO"] = "info";
-		    LogLevel["DEBUG"] = "debug";
-		})(LogLevel = exports.LogLevel || (exports.LogLevel = {}));
-		/**
-		 * Default logger which logs to stdout and stderr
-		 */
-		class ConsoleLogger {
-		    constructor() {
-		        this.level = LogLevel.INFO;
-		        this.name = '';
-		    }
-		    getLevel() {
-		        return this.level;
-		    }
-		    /**
-		     * Sets the instance's log level so that only messages which are equal or more severe are output to the console.
-		     */
-		    setLevel(level) {
-		        this.level = level;
-		    }
-		    /**
-		     * Set the instance's name, which will appear on each log line before the message.
-		     */
-		    setName(name) {
-		        this.name = name;
-		    }
-		    /**
-		     * Log a debug message
-		     */
-		    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-		    debug(...msg) {
-		        if (ConsoleLogger.isMoreOrEqualSevere(LogLevel.DEBUG, this.level)) {
-		            console.debug(ConsoleLogger.labels.get(LogLevel.DEBUG), this.name, ...msg);
-		        }
-		    }
-		    /**
-		     * Log an info message
-		     */
-		    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-		    info(...msg) {
-		        if (ConsoleLogger.isMoreOrEqualSevere(LogLevel.INFO, this.level)) {
-		            console.info(ConsoleLogger.labels.get(LogLevel.INFO), this.name, ...msg);
-		        }
-		    }
-		    /**
-		     * Log a warning message
-		     */
-		    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-		    warn(...msg) {
-		        if (ConsoleLogger.isMoreOrEqualSevere(LogLevel.WARN, this.level)) {
-		            console.warn(ConsoleLogger.labels.get(LogLevel.WARN), this.name, ...msg);
-		        }
-		    }
-		    /**
-		     * Log an error message
-		     */
-		    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-		    error(...msg) {
-		        if (ConsoleLogger.isMoreOrEqualSevere(LogLevel.ERROR, this.level)) {
-		            console.error(ConsoleLogger.labels.get(LogLevel.ERROR), this.name, ...msg);
-		        }
-		    }
-		    /**
-		     * Helper to compare two log levels and determine if a is equal or more severe than b
-		     */
-		    static isMoreOrEqualSevere(a, b) {
-		        return ConsoleLogger.severity[a] >= ConsoleLogger.severity[b];
-		    }
-		}
-		exports.ConsoleLogger = ConsoleLogger;
-		/** Map of labels for each log level */
-		ConsoleLogger.labels = (() => {
-		    const entries = Object.entries(LogLevel);
-		    const map = entries.map(([key, value]) => [value, `[${key}] `]);
-		    return new Map(map);
-		})();
-		/** Map of severity as comparable numbers for each log level */
-		ConsoleLogger.severity = {
-		    [LogLevel.ERROR]: 400,
-		    [LogLevel.WARN]: 300,
-		    [LogLevel.INFO]: 200,
-		    [LogLevel.DEBUG]: 100,
-		};
-		
-	} (dist$1));
-	return dist$1;
-}
-
-var hasRequiredLogger;
-
-function requireLogger () {
-	if (hasRequiredLogger) return logger;
-	hasRequiredLogger = 1;
-	(function (exports) {
-		Object.defineProperty(exports, "__esModule", { value: true });
-		exports.LogLevel = void 0;
-		exports.getLogger = getLogger;
-		const logger_1 = requireDist$2();
-		var logger_2 = requireDist$2();
-		Object.defineProperty(exports, "LogLevel", { enumerable: true, get: function () { return logger_2.LogLevel; } });
-		let instanceCount = 0;
-		/**
-		 * INTERNAL interface for getting or creating a named Logger.
-		 */
-		function getLogger(name, level, existingLogger) {
-		    // Get a unique ID for the logger.
-		    const instanceId = instanceCount;
-		    instanceCount += 1;
-		    // Set up the logger.
-		    const logger = (() => {
-		        if (existingLogger !== undefined) {
-		            return existingLogger;
-		        }
-		        return new logger_1.ConsoleLogger();
-		    })();
-		    logger.setName(`web-api:${name}:${instanceId}`);
-		    if (level !== undefined) {
-		        logger.setLevel(level);
-		    }
-		    return logger;
-		}
-		
-	} (logger));
-	return logger;
 }
 
 var methods = {};
@@ -54291,7 +54404,7 @@ function requireMethods () {
 		            analytics: {
 		                /**
 		                 * @description Retrieve analytics data for a given date, presented as a compressed JSON file.
-		                 * @see {@link https://api.slack.com/methods/api.test `api.test` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/api.test `api.test` API reference}.
 		                 */
 		                getFile: bindApiCall(this, 'admin.analytics.getFile'),
 		            },
@@ -54299,66 +54412,66 @@ function requireMethods () {
 		                activities: {
 		                    /**
 		                     * @description Get logs for a specified team/org.
-		                     * @see {@link https://api.slack.com/methods/admin.apps.activities.list `admin.apps.activities.list` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.apps.activities.list `admin.apps.activities.list` API reference}.
 		                     */
 		                    list: bindApiCallWithOptionalArgument(this, 'admin.apps.activities.list'),
 		                },
 		                /**
 		                 * @description Approve an app for installation on a workspace.
-		                 * @see {@link https://api.slack.com/methods/admin.apps.approve `admin.apps.approve` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.apps.approve `admin.apps.approve` API reference}.
 		                 */
 		                approve: bindApiCall(this, 'admin.apps.approve'),
 		                approved: {
 		                    /**
 		                     * @description List approved apps for an org or workspace.
-		                     * @see {@link https://api.slack.com/methods/admin.apps.approved.list `admin.apps.approved.list` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.apps.approved.list `admin.apps.approved.list` API reference}.
 		                     */
 		                    list: bindApiCall(this, 'admin.apps.approved.list'),
 		                },
 		                /**
 		                 * @description Clear an app resolution.
-		                 * @see {@link https://api.slack.com/methods/admin.apps.clearResolution `admin.apps.clearResolution` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.apps.clearResolution `admin.apps.clearResolution` API reference}.
 		                 */
 		                clearResolution: bindApiCall(this, 'admin.apps.clearResolution'),
 		                config: {
 		                    /**
 		                     * @description Look up the app config for connectors by their IDs.
-		                     * @see {@link https://api.slack.com/methods/admin.apps.config.lookup `admin.apps.config.lookup` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.apps.config.lookup `admin.apps.config.lookup` API reference}.
 		                     */
 		                    lookup: bindApiCall(this, 'admin.apps.config.lookup'),
 		                    /**
 		                     * @description Set the app config for a connector.
-		                     * @see {@link https://api.slack.com/methods/admin.apps.config.set `admin.apps.config.set` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.apps.config.set `admin.apps.config.set` API reference}.
 		                     */
 		                    set: bindApiCall(this, 'admin.apps.config.set'),
 		                },
 		                requests: {
 		                    /**
 		                     * @description Cancel app request for team.
-		                     * @see {@link https://api.slack.com/methods/admin.apps.requests.cancel `admin.apps.requests.cancel` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.apps.requests.cancel `admin.apps.requests.cancel` API reference}.
 		                     */
 		                    cancel: bindApiCall(this, 'admin.apps.requests.cancel'),
 		                    /**
 		                     * @description List app requests for a team/workspace.
-		                     * @see {@link https://api.slack.com/methods/admin.apps.requests.list `admin.apps.requests.list` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.apps.requests.list `admin.apps.requests.list` API reference}.
 		                     */
 		                    list: bindApiCall(this, 'admin.apps.requests.list'),
 		                },
 		                /**
 		                 * @description Restrict an app for installation on a workspace.
-		                 * @see {@link https://api.slack.com/methods/admin.apps.restrict `admin.apps.restrict` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.apps.restrict `admin.apps.restrict` API reference}.
 		                 */
 		                restrict: bindApiCall(this, 'admin.apps.restrict'),
 		                restricted: {
 		                    /**
 		                     * @description List restricted apps for an org or workspace.
-		                     * @see {@link https://api.slack.com/methods/admin.apps.restricted.list `admin.apps.restricted.list` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.apps.restricted.list `admin.apps.restricted.list` API reference}.
 		                     */
 		                    list: bindApiCall(this, 'admin.apps.restricted.list'),
 		                },
 		                /**
 		                 * @description Uninstall an app from one or many workspaces, or an entire enterprise organization.
-		                 * @see {@link https://api.slack.com/methods/admin.apps.uninstall `admin.apps.uninstall` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.apps.uninstall `admin.apps.uninstall` API reference}.
 		                 */
 		                uninstall: bindApiCall(this, 'admin.apps.uninstall'),
 		            },
@@ -54366,17 +54479,17 @@ function requireMethods () {
 		                policy: {
 		                    /**
 		                     * @description Assign entities to a particular authentication policy.
-		                     * @see {@link https://api.slack.com/methods/admin.auth.policy.assignEntities `admin.auth.policy.assignEntities` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.auth.policy.assignEntities `admin.auth.policy.assignEntities` API reference}.
 		                     */
 		                    assignEntities: bindApiCall(this, 'admin.auth.policy.assignEntities'),
 		                    /**
 		                     * @description Fetch all the entities assigned to a particular authentication policy by name.
-		                     * @see {@link https://api.slack.com/methods/admin.auth.policy.getEntities `admin.auth.policy.getEntities` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.auth.policy.getEntities `admin.auth.policy.getEntities` API reference}.
 		                     */
 		                    getEntities: bindApiCall(this, 'admin.auth.policy.getEntities'),
 		                    /**
 		                     * @description Remove specified entities from a specified authentication policy.
-		                     * @see {@link https://api.slack.com/methods/admin.auth.policy.removeEntities `admin.auth.policy.removeEntities` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.auth.policy.removeEntities `admin.auth.policy.removeEntities` API reference}.
 		                     */
 		                    removeEntities: bindApiCall(this, 'admin.auth.policy.removeEntities'),
 		                },
@@ -54384,202 +54497,202 @@ function requireMethods () {
 		            barriers: {
 		                /**
 		                 * @description Create an Information Barrier.
-		                 * @see {@link https://api.slack.com/methods/admin.barriers.create `admin.barriers.create` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.barriers.create `admin.barriers.create` API reference}.
 		                 */
 		                create: bindApiCall(this, 'admin.barriers.create'),
 		                /**
 		                 * @description Delete an existing Information Barrier.
-		                 * @see {@link https://api.slack.com/methods/admin.barriers.delete `admin.barriers.delete` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.barriers.delete `admin.barriers.delete` API reference}.
 		                 */
 		                delete: bindApiCall(this, 'admin.barriers.delete'),
 		                /**
 		                 * @description Get all Information Barriers for your organization.
-		                 * @see {@link https://api.slack.com/methods/admin.barriers.list `admin.barriers.list` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.barriers.list `admin.barriers.list` API reference}.
 		                 */
 		                list: bindApiCallWithOptionalArgument(this, 'admin.barriers.list'),
 		                /**
 		                 * @description Update an existing Information Barrier.
-		                 * @see {@link https://api.slack.com/methods/admin.barriers.update `admin.barriers.update` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.barriers.update `admin.barriers.update` API reference}.
 		                 */
 		                update: bindApiCall(this, 'admin.barriers.update'),
 		            },
 		            conversations: {
 		                /**
 		                 * @description Archive a public or private channel.
-		                 * @see {@link https://api.slack.com/methods/admin.conversations.archive `admin.conversations.archive` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.conversations.archive `admin.conversations.archive` API reference}.
 		                 */
 		                archive: bindApiCall(this, 'admin.conversations.archive'),
 		                /**
 		                 * @description Archive public or private channels in bulk.
-		                 * @see {@link https://api.slack.com/methods/admin.conversations.bulkArchive `admin.conversations.bulkArchive` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.conversations.bulkArchive `admin.conversations.bulkArchive` API reference}.
 		                 */
 		                bulkArchive: bindApiCall(this, 'admin.conversations.bulkArchive'),
 		                /**
 		                 * @description Delete public or private channels in bulk.
-		                 * @see {@link https://api.slack.com/methods/admin.conversations.bulkDelet `admin.conversations.bulkDelete` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.conversations.bulkDelete `admin.conversations.bulkDelete` API reference}.
 		                 */
 		                bulkDelete: bindApiCall(this, 'admin.conversations.bulkDelete'),
 		                /**
 		                 * @description Move public or private channels in bulk.
-		                 * @see {@link https://api.slack.com/methods/admin.conversations.bulkMove `admin.conversations.bulkMove` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.conversations.bulkMove `admin.conversations.bulkMove` API reference}.
 		                 */
 		                bulkMove: bindApiCall(this, 'admin.conversations.bulkMove'),
 		                /**
 		                 * @description Convert a public channel to a private channel.
-		                 * @see {@link https://api.slack.com/methods/admin.conversations.convertToPrivate `admin.conversations.convertToPrivate` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.conversations.convertToPrivate `admin.conversations.convertToPrivate` API reference}.
 		                 */
 		                convertToPrivate: bindApiCall(this, 'admin.conversations.convertToPrivate'),
 		                /**
 		                 * @description Convert a private channel to a public channel.
-		                 * @see {@link https://api.slack.com/methods/admin.conversations.convertToPublic `admin.conversations.convertToPublic` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.conversations.convertToPublic `admin.conversations.convertToPublic` API reference}.
 		                 */
 		                convertToPublic: bindApiCall(this, 'admin.conversations.convertToPublic'),
 		                /**
 		                 * @description Create a public or private channel-based conversation.
-		                 * @see {@link https://api.slack.com/methods/admin.conversations.create `admin.conversations.create` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.conversations.create `admin.conversations.create` API reference}.
 		                 */
 		                create: bindApiCall(this, 'admin.conversations.create'),
 		                /**
 		                 * @description Delete a public or private channel.
-		                 * @see {@link https://api.slack.com/methods/admin.conversations.delete `admin.conversations.delete` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.conversations.delete `admin.conversations.delete` API reference}.
 		                 */
 		                delete: bindApiCall(this, 'admin.conversations.delete'),
 		                /**
 		                 * @description Disconnect a connected channel from one or more workspaces.
-		                 * @see {@link https://api.slack.com/methods/admin.conversations.disconnectShared `admin.conversations.disconnectShared` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.conversations.disconnectShared `admin.conversations.disconnectShared` API reference}.
 		                 */
 		                disconnectShared: bindApiCall(this, 'admin.conversations.disconnectShared'),
 		                ekm: {
 		                    /**
 		                     * @description List all disconnected channels — i.e., channels that were once connected to other workspaces
 		                     * and then disconnected — and the corresponding original channel IDs for key revocation with EKM.
-		                     * @see {@link https://api.slack.com/methods/admin.conversations.ekm.listOriginalConnectedChannelInfo `admin.conversations.ekm.listOriginalConnectedChannelInfo` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.conversations.ekm.listOriginalConnectedChannelInfo `admin.conversations.ekm.listOriginalConnectedChannelInfo` API reference}.
 		                     */
 		                    listOriginalConnectedChannelInfo: bindApiCallWithOptionalArgument(this, 'admin.conversations.ekm.listOriginalConnectedChannelInfo'),
 		                },
 		                /**
 		                 * @description Get conversation preferences for a public or private channel.
-		                 * @see {@link https://api.slack.com/methods/admin.conversations.getConversationPrefs `admin.conversations.getConversationPrefs` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.conversations.getConversationPrefs `admin.conversations.getConversationPrefs` API reference}.
 		                 */
 		                getConversationPrefs: bindApiCall(this, 'admin.conversations.getConversationPrefs'),
 		                /**
 		                 * @description Get a conversation's retention policy.
-		                 * @see {@link https://api.slack.com/methods/admin.conversations.getCustomRetention `admin.conversations.getCustomRetention` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.conversations.getCustomRetention `admin.conversations.getCustomRetention` API reference}.
 		                 */
 		                getCustomRetention: bindApiCall(this, 'admin.conversations.getCustomRetention'),
 		                /**
 		                 * @description Get all the workspaces a given public or private channel is connected to within
 		                 * this Enterprise org.
-		                 * @see {@link https://api.slack.com/methods/admin.conversations.getTeams `admin.conversations.getTeams` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.conversations.getTeams `admin.conversations.getTeams` API reference}.
 		                 */
 		                getTeams: bindApiCall(this, 'admin.conversations.getTeams'),
 		                /**
 		                 * @description Invite a user to a public or private channel.
-		                 * @see {@link https://api.slack.com/methods/admin.conversations.invite `admin.conversations.invite` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.conversations.invite `admin.conversations.invite` API reference}.
 		                 */
 		                invite: bindApiCall(this, 'admin.conversations.invite'),
 		                /**
 		                 * @description Returns channels on the given team using the filters.
-		                 * @see {@link https://api.slack.com/methods/admin.conversations.lookup `admin.conversations.lookup` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.conversations.lookup `admin.conversations.lookup` API reference}.
 		                 */
 		                lookup: bindApiCall(this, 'admin.conversations.lookup'),
 		                /**
 		                 * @description Remove a conversation's retention policy.
-		                 * @see {@link https://api.slack.com/methods/admin.conversations.removeCustomRetention `admin.conversations.removeCustomRetention` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.conversations.removeCustomRetention `admin.conversations.removeCustomRetention` API reference}.
 		                 */
 		                removeCustomRetention: bindApiCall(this, 'admin.conversations.removeCustomRetention'),
 		                /**
 		                 * @description Rename a public or private channel.
-		                 * @see {@link https://api.slack.com/methods/admin.conversations.rename `admin.conversations.rename` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.conversations.rename `admin.conversations.rename` API reference}.
 		                 */
 		                rename: bindApiCall(this, 'admin.conversations.rename'),
 		                restrictAccess: {
 		                    /**
 		                     * @description Add an allowlist of IDP groups for accessing a channel.
-		                     * @see {@link https://api.slack.com/methods/admin.conversations.restrictAccess.addGroup `admin.conversations.restrictAccess.addGroup` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.conversations.restrictAccess.addGroup `admin.conversations.restrictAccess.addGroup` API reference}.
 		                     */
 		                    addGroup: bindApiCall(this, 'admin.conversations.restrictAccess.addGroup'),
 		                    /**
 		                     * @description List all IDP Groups linked to a channel.
-		                     * @see {@link https://api.slack.com/methods/admin.conversations.restrictAccess.listGroups `admin.conversations.restrictAccess.listGroups` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.conversations.restrictAccess.listGroups `admin.conversations.restrictAccess.listGroups` API reference}.
 		                     */
 		                    listGroups: bindApiCall(this, 'admin.conversations.restrictAccess.listGroups'),
 		                    /**
 		                     * @description Remove a linked IDP group linked from a private channel.
-		                     * @see {@link https://api.slack.com/methods/admin.conversations.restrictAccess.removeGroup `admin.conversations.restrictAccess.removeGroup` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.conversations.restrictAccess.removeGroup `admin.conversations.restrictAccess.removeGroup` API reference}.
 		                     */
 		                    removeGroup: bindApiCall(this, 'admin.conversations.restrictAccess.removeGroup'),
 		                },
 		                /**
 		                 * @description Search for public or private channels in an Enterprise organization.
-		                 * @see {@link https://api.slack.com/methods/admin.conversations.search `admin.conversations.search` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.conversations.search `admin.conversations.search` API reference}.
 		                 */
 		                search: bindApiCallWithOptionalArgument(this, 'admin.conversations.search'),
 		                /**
 		                 * @description Set the posting permissions for a public or private channel.
-		                 * @see {@link https://api.slack.com/methods/admin.conversations.setConversationPrefs `admin.conversations.setConversationPrefs` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.conversations.setConversationPrefs `admin.conversations.setConversationPrefs` API reference}.
 		                 */
 		                setConversationPrefs: bindApiCall(this, 'admin.conversations.setConversationPrefs'),
 		                /**
 		                 * @description Set a conversation's retention policy.
-		                 * @see {@link https://api.slack.com/methods/admin.conversations.setCustomRetention `admin.conversations.setCustomRetention` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.conversations.setCustomRetention `admin.conversations.setCustomRetention` API reference}.
 		                 */
 		                setCustomRetention: bindApiCall(this, 'admin.conversations.setCustomRetention'),
 		                /**
 		                 * @description Set the workspaces in an Enterprise grid org that connect to a public or private channel.
-		                 * @see {@link https://api.slack.com/methods/admin.conversations.setTeams `admin.conversations.setTeams` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.conversations.setTeams `admin.conversations.setTeams` API reference}.
 		                 */
 		                setTeams: bindApiCall(this, 'admin.conversations.setTeams'),
 		                /**
 		                 * @description Unarchive a public or private channel.
-		                 * @see {@link https://api.slack.com/methods/admin.conversations.unarchive `admin.conversations.unarchive` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.conversations.unarchive `admin.conversations.unarchive` API reference}.
 		                 */
 		                unarchive: bindApiCall(this, 'admin.conversations.unarchive'),
 		            },
 		            emoji: {
 		                /**
 		                 * @description Add an emoji.
-		                 * @see {@link https://api.slack.com/methods/admin.emoji.add `admin.emoji.add` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.emoji.add `admin.emoji.add` API reference}.
 		                 */
 		                add: bindApiCall(this, 'admin.emoji.add'),
 		                /**
 		                 * @description Add an emoji alias.
-		                 * @see {@link https://api.slack.com/methods/admin.emoji.addAlias `admin.emoji.addAlias` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.emoji.addAlias `admin.emoji.addAlias` API reference}.
 		                 */
 		                addAlias: bindApiCall(this, 'admin.emoji.addAlias'),
 		                /**
 		                 * @description List emoji for an Enterprise Grid organization.
-		                 * @see {@link https://api.slack.com/methods/admin.emoji.list `admin.emoji.list` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.emoji.list `admin.emoji.list` API reference}.
 		                 */
 		                list: bindApiCallWithOptionalArgument(this, 'admin.emoji.list'),
 		                /**
 		                 * @description Remove an emoji across an Enterprise Grid organization.
-		                 * @see {@link https://api.slack.com/methods/admin.emoji.remove `admin.emoji.remove` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.emoji.remove `admin.emoji.remove` API reference}.
 		                 */
 		                remove: bindApiCall(this, 'admin.emoji.remove'),
 		                /**
 		                 * @description Rename an emoji.
-		                 * @see {@link https://api.slack.com/methods/admin.emoji.rename `admin.emoji.rename` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.emoji.rename `admin.emoji.rename` API reference}.
 		                 */
 		                rename: bindApiCall(this, 'admin.emoji.rename'),
 		            },
 		            functions: {
 		                /**
 		                 * @description Look up functions by a set of apps.
-		                 * @see {@link https://api.slack.com/methods/admin.functions.list `admin.functions.list` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.functions.list `admin.functions.list` API reference}.
 		                 */
 		                list: bindApiCall(this, 'admin.functions.list'),
 		                permissions: {
 		                    /**
 		                     * @description Lookup the visibility of multiple Slack functions and include the users if
 		                     * it is limited to particular named entities.
-		                     * @see {@link https://api.slack.com/methods/admin.functions.permissions.lookup `admin.functions.permissions.lookup` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.functions.permissions.lookup `admin.functions.permissions.lookup` API reference}.
 		                     */
 		                    lookup: bindApiCall(this, 'admin.functions.permissions.lookup'),
 		                    /**
 		                     * @description Set the visibility of a Slack function and define the users or workspaces if
 		                     * it is set to named_entities.
-		                     * @see {@link https://api.slack.com/methods/admin.functions.permissions.set `admin.functions.permissions.set` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.functions.permissions.set `admin.functions.permissions.set` API reference}.
 		                     */
 		                    set: bindApiCall(this, 'admin.functions.permissions.set'),
 		                },
@@ -54587,49 +54700,49 @@ function requireMethods () {
 		            inviteRequests: {
 		                /**
 		                 * @description Approve a workspace invite request.
-		                 * @see {@link https://api.slack.com/methods/admin.inviteRequests.approve `admin.inviteRequests.approve` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.inviteRequests.approve `admin.inviteRequests.approve` API reference}.
 		                 */
 		                approve: bindApiCall(this, 'admin.inviteRequests.approve'),
 		                approved: {
 		                    /**
 		                     * @description List all approved workspace invite requests.
-		                     * @see {@link https://api.slack.com/methods/admin.inviteRequests.approved.list `admin.inviteRequests.approved.list` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.inviteRequests.approved.list `admin.inviteRequests.approved.list` API reference}.
 		                     */
 		                    list: bindApiCall(this, 'admin.inviteRequests.approved.list'),
 		                },
 		                denied: {
 		                    /**
 		                     * @description List all denied workspace invite requests.
-		                     * @see {@link https://api.slack.com/methods/admin.inviteRequests.denied.list `admin.inviteRequests.denied.list` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.inviteRequests.denied.list `admin.inviteRequests.denied.list` API reference}.
 		                     */
 		                    list: bindApiCall(this, 'admin.inviteRequests.denied.list'),
 		                },
 		                /**
 		                 * @description Deny a workspace invite request.
-		                 * @see {@link https://api.slack.com/methods/admin.inviteRequests.deny `admin.inviteRequests.deny` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.inviteRequests.deny `admin.inviteRequests.deny` API reference}.
 		                 */
 		                deny: bindApiCall(this, 'admin.inviteRequests.deny'),
 		                /**
 		                 * @description List all pending workspace invite requests.
-		                 * @see {@link https://api.slack.com/methods/admin.inviteRequests.list `admin.inviteRequests.list` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.inviteRequests.list `admin.inviteRequests.list` API reference}.
 		                 */
 		                list: bindApiCall(this, 'admin.inviteRequests.list'),
 		            },
 		            roles: {
 		                /**
 		                 * @description Adds members to the specified role with the specified scopes.
-		                 * @see {@link https://api.slack.com/methods/admin.roles.addAssignments `admin.roles.addAssignments` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.roles.addAssignments `admin.roles.addAssignments` API reference}.
 		                 */
 		                addAssignments: bindApiCall(this, 'admin.roles.addAssignments'),
 		                /**
 		                 * @description Lists assignments for all roles across entities.
 		                 * Options to scope results by any combination of roles or entities.
-		                 * @see {@link https://api.slack.com/methods/admin.roles.listAssignments `admin.roles.listAssignments` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.roles.listAssignments `admin.roles.listAssignments` API reference}.
 		                 */
 		                listAssignments: bindApiCallWithOptionalArgument(this, 'admin.roles.listAssignments'),
 		                /**
 		                 * @description Removes a set of users from a role for the given scopes and entities.
-		                 * @see {@link https://api.slack.com/methods/admin.roles.removeAssignments `admin.roles.removeAssignments` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.roles.removeAssignments `admin.roles.removeAssignments` API reference}.
 		                 */
 		                removeAssignments: bindApiCall(this, 'admin.roles.removeAssignments'),
 		            },
@@ -54637,56 +54750,56 @@ function requireMethods () {
 		                admins: {
 		                    /**
 		                     * @description List all of the admins on a given workspace.
-		                     * @see {@link https://api.slack.com/methods/admin.teams.admins.list `admin.teams.admins.list` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.teams.admins.list `admin.teams.admins.list` API reference}.
 		                     */
 		                    list: bindApiCall(this, 'admin.teams.admins.list'),
 		                },
 		                /**
 		                 * @description Create an Enterprise team.
-		                 * @see {@link https://api.slack.com/methods/admin.teams.create `admin.teams.create` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.teams.create `admin.teams.create` API reference}.
 		                 */
 		                create: bindApiCall(this, 'admin.teams.create'),
 		                /**
 		                 * @description List all teams on an Enterprise organization.
-		                 * @see {@link https://api.slack.com/methods/admin.teams.list `admin.teams.list` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.teams.list `admin.teams.list` API reference}.
 		                 */
 		                list: bindApiCallWithOptionalArgument(this, 'admin.teams.list'),
 		                owners: {
 		                    /**
 		                     * @description List all of the owners on a given workspace.
-		                     * @see {@link https://api.slack.com/methods/admin.teams.owners.list `admin.teams.owners.list` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.teams.owners.list `admin.teams.owners.list` API reference}.
 		                     */
 		                    list: bindApiCall(this, 'admin.teams.owners.list'),
 		                },
 		                settings: {
 		                    /**
 		                     * @description Fetch information about settings in a workspace.
-		                     * @see {@link https://api.slack.com/methods/admin.teams.owners.list `admin.teams.owners.list` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.teams.settings.info `admin.teams.settings.info` API reference}.
 		                     */
 		                    info: bindApiCall(this, 'admin.teams.settings.info'),
 		                    /**
 		                     * @description Set the default channels of a workspace.
-		                     * @see {@link https://api.slack.com/methods/admin.teams.settings.setDefaultChannels `admin.teams.settings.setDefaultChannels` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.teams.settings.setDefaultChannels `admin.teams.settings.setDefaultChannels` API reference}.
 		                     */
 		                    setDefaultChannels: bindApiCall(this, 'admin.teams.settings.setDefaultChannels'),
 		                    /**
 		                     * @description Set the description of a given workspace.
-		                     * @see {@link https://api.slack.com/methods/admin.teams.settings.setDescription `admin.teams.settings.setDescription` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.teams.settings.setDescription `admin.teams.settings.setDescription` API reference}.
 		                     */
 		                    setDescription: bindApiCall(this, 'admin.teams.settings.setDescription'),
 		                    /**
 		                     * @description Set the discoverability of a given workspace.
-		                     * @see {@link https://api.slack.com/methods/admin.teams.settings.setDiscoverability `admin.teams.settings.setDiscoverability` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.teams.settings.setDiscoverability `admin.teams.settings.setDiscoverability` API reference}.
 		                     */
 		                    setDiscoverability: bindApiCall(this, 'admin.teams.settings.setDiscoverability'),
 		                    /**
 		                     * @description Sets the icon of a workspace.
-		                     * @see {@link https://api.slack.com/methods/admin.teams.settings.setIcon `admin.teams.settings.setIcon` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.teams.settings.setIcon `admin.teams.settings.setIcon` API reference}.
 		                     */
 		                    setIcon: bindApiCall(this, 'admin.teams.settings.setIcon'),
 		                    /**
 		                     * @description Set the name of a given workspace.
-		                     * @see {@link https://api.slack.com/methods/admin.teams.settings.setName `admin.teams.settings.setName` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.teams.settings.setName `admin.teams.settings.setName` API reference}.
 		                     */
 		                    setName: bindApiCall(this, 'admin.teams.settings.setName'),
 		                },
@@ -54694,111 +54807,111 @@ function requireMethods () {
 		            usergroups: {
 		                /**
 		                 * @description Add up to one hundred default channels to an IDP group.
-		                 * @see {@link https://api.slack.com/methods/admin.usergroups.addChannels `admin.teams.usergroups.addChannels` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.usergroups.addChannels `admin.teams.usergroups.addChannels` API reference}.
 		                 */
 		                addChannels: bindApiCall(this, 'admin.usergroups.addChannels'),
 		                /**
 		                 * @description Associate one or more default workspaces with an organization-wide IDP group.
-		                 * @see {@link https://api.slack.com/methods/admin.usergroups.addTeams `admin.teams.usergroups.addTeams` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.usergroups.addTeams `admin.teams.usergroups.addTeams` API reference}.
 		                 */
 		                addTeams: bindApiCall(this, 'admin.usergroups.addTeams'),
 		                /**
 		                 * @description List the channels linked to an org-level IDP group (user group).
-		                 * @see {@link https://api.slack.com/methods/admin.usergroups.listChannels `admin.teams.usergroups.listChannels` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.usergroups.listChannels `admin.teams.usergroups.listChannels` API reference}.
 		                 */
 		                listChannels: bindApiCall(this, 'admin.usergroups.listChannels'),
 		                /**
 		                 * @description Remove one or more default channels from an org-level IDP group (user group).
-		                 * @see {@link https://api.slack.com/methods/admin.usergroups.removeChannels `admin.teams.usergroups.removeChannels` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.usergroups.removeChannels `admin.teams.usergroups.removeChannels` API reference}.
 		                 */
 		                removeChannels: bindApiCall(this, 'admin.usergroups.removeChannels'),
 		            },
 		            users: {
 		                /**
 		                 * @description Add an Enterprise user to a workspace.
-		                 * @see {@link https://api.slack.com/methods/admin.users.assign `admin.users.assign` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.users.assign `admin.users.assign` API reference}.
 		                 */
 		                assign: bindApiCall(this, 'admin.users.assign'),
 		                /**
 		                 * @description Invite a user to a workspace.
-		                 * @see {@link https://api.slack.com/methods/admin.users.invite `admin.users.invite` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.users.invite `admin.users.invite` API reference}.
 		                 */
 		                invite: bindApiCall(this, 'admin.users.invite'),
 		                /**
 		                 * @description List users on a workspace.
-		                 * @see {@link https://api.slack.com/methods/admin.users.list `admin.users.list` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.users.list `admin.users.list` API reference}.
 		                 */
 		                list: bindApiCallWithOptionalArgument(this, 'admin.users.list'),
 		                /**
 		                 * @description Remove a user from a workspace.
-		                 * @see {@link https://api.slack.com/methods/admin.users.remove `admin.users.remove` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.users.remove `admin.users.remove` API reference}.
 		                 */
 		                remove: bindApiCall(this, 'admin.users.remove'),
 		                session: {
 		                    /**
 		                     * @description Clear user-specific session settings—the session duration and what happens when the client
 		                     * closes—for a list of users.
-		                     * @see {@link https://api.slack.com/methods/admin.users.session.clearSettings `admin.users.session.clearSettings` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.users.session.clearSettings `admin.users.session.clearSettings` API reference}.
 		                     */
 		                    clearSettings: bindApiCall(this, 'admin.users.session.clearSettings'),
 		                    /**
 		                     * @description Get user-specific session settings—the session duration and what happens when the client
 		                     * closes—given a list of users.
-		                     * @see {@link https://api.slack.com/methods/admin.users.session.getSettings `admin.users.session.getSettings` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.users.session.getSettings `admin.users.session.getSettings` API reference}.
 		                     */
 		                    getSettings: bindApiCall(this, 'admin.users.session.getSettings'),
 		                    /**
 		                     * @description Revoke a single session for a user. The user will be forced to login to Slack.
-		                     * @see {@link https://api.slack.com/methods/admin.users.session.invalidate `admin.users.session.invalidate` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.users.session.invalidate `admin.users.session.invalidate` API reference}.
 		                     */
 		                    invalidate: bindApiCall(this, 'admin.users.session.invalidate'),
 		                    /**
 		                     * @description List active user sessions for an organization.
-		                     * @see {@link https://api.slack.com/methods/admin.users.session.list `admin.users.session.list` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.users.session.list `admin.users.session.list` API reference}.
 		                     */
 		                    list: bindApiCallWithOptionalArgument(this, 'admin.users.session.list'),
 		                    /**
 		                     * @description Wipes all valid sessions on all devices for a given user.
-		                     * @see {@link https://api.slack.com/methods/admin.users.session.reset `admin.users.session.reset` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.users.session.reset `admin.users.session.reset` API reference}.
 		                     */
 		                    reset: bindApiCall(this, 'admin.users.session.reset'),
 		                    /**
 		                     * @description Enqueues an asynchronous job to wipe all valid sessions on all devices for a given user list.
-		                     * @see {@link https://api.slack.com/methods/admin.users.session.resetBulk `admin.users.session.resetBulk` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.users.session.resetBulk `admin.users.session.resetBulk` API reference}.
 		                     */
 		                    resetBulk: bindApiCall(this, 'admin.users.session.resetBulk'),
 		                    /**
 		                     * @description Configure the user-level session settings—the session duration and what happens when the client
 		                     * closes—for one or more users.
-		                     * @see {@link https://api.slack.com/methods/admin.users.session.setSettings `admin.users.session.setSettings` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.users.session.setSettings `admin.users.session.setSettings` API reference}.
 		                     */
 		                    setSettings: bindApiCall(this, 'admin.users.session.setSettings'),
 		                },
 		                /**
 		                 * @description Set an existing guest, regular user, or owner to be an admin user.
-		                 * @see {@link https://api.slack.com/methods/admin.users.setAdmin `admin.users.setAdmin` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.users.setAdmin `admin.users.setAdmin` API reference}.
 		                 */
 		                setAdmin: bindApiCall(this, 'admin.users.setAdmin'),
 		                /**
 		                 * @description Set an expiration for a guest user.
-		                 * @see {@link https://api.slack.com/methods/admin.users.setExpiration `admin.users.setExpiration` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.users.setExpiration `admin.users.setExpiration` API reference}.
 		                 */
 		                setExpiration: bindApiCall(this, 'admin.users.setExpiration'),
 		                /**
 		                 * @description Set an existing guest, regular user, or admin user to be a workspace owner.
-		                 * @see {@link https://api.slack.com/methods/admin.users.setOwner `admin.users.setOwner` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.users.setOwner `admin.users.setOwner` API reference}.
 		                 */
 		                setOwner: bindApiCall(this, 'admin.users.setOwner'),
 		                /**
 		                 * @description Set an existing guest user, admin user, or owner to be a regular user.
-		                 * @see {@link https://api.slack.com/methods/admin.users.setRegular `admin.users.setRegular` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.users.setRegular `admin.users.setRegular` API reference}.
 		                 */
 		                setRegular: bindApiCall(this, 'admin.users.setRegular'),
 		                unsupportedVersions: {
 		                    /**
 		                     * @description Ask Slackbot to send you an export listing all workspace members using unsupported software,
 		                     * presented as a zipped CSV file.
-		                     * @see {@link https://api.slack.com/methods/admin.users.unsupportedVersions.export `admin.users.unsupportedVersions.export` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.users.unsupportedVersions.export `admin.users.unsupportedVersions.export` API reference}.
 		                     */
 		                    export: bindApiCall(this, 'admin.users.unsupportedVersions.export'),
 		                },
@@ -54807,30 +54920,30 @@ function requireMethods () {
 		                collaborators: {
 		                    /**
 		                     * @description Add collaborators to workflows within the team or enterprise.
-		                     * @see {@link https://api.slack.com/methods/admin.workflows.collaborators.add `admin.workflows.collaborators.add` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.workflows.collaborators.add `admin.workflows.collaborators.add` API reference}.
 		                     */
 		                    add: bindApiCall(this, 'admin.workflows.collaborators.add'),
 		                    /**
 		                     * @description Remove collaborators from workflows within the team or enterprise.
-		                     * @see {@link https://api.slack.com/methods/admin.workflows.collaborators.remove `admin.workflows.collaborators.remove` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.workflows.collaborators.remove `admin.workflows.collaborators.remove` API reference}.
 		                     */
 		                    remove: bindApiCall(this, 'admin.workflows.collaborators.remove'),
 		                },
 		                permissions: {
 		                    /**
 		                     * @description Look up the permissions for a set of workflows.
-		                     * @see {@link https://api.slack.com/methods/admin.workflows.permissions.lookup `admin.workflows.permissions.lookup` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/admin.workflows.permissions.lookup `admin.workflows.permissions.lookup` API reference}.
 		                     */
 		                    lookup: bindApiCall(this, 'admin.workflows.permissions.lookup'),
 		                },
 		                /**
 		                 * @description Search workflows within the team or enterprise.
-		                 * @see {@link https://api.slack.com/methods/admin.workflows.search `admin.workflows.search` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.workflows.search `admin.workflows.search` API reference}.
 		                 */
 		                search: bindApiCallWithOptionalArgument(this, 'admin.workflows.search'),
 		                /**
 		                 * @description Unpublish workflows within the team or enterprise.
-		                 * @see {@link https://api.slack.com/methods/admin.workflows.unpublish `admin.workflows.unpublish` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/admin.workflows.unpublish `admin.workflows.unpublish` API reference}.
 		                 */
 		                unpublish: bindApiCall(this, 'admin.workflows.unpublish'),
 		            },
@@ -54838,7 +54951,7 @@ function requireMethods () {
 		        this.api = {
 		            /**
 		             * @description Checks API calling code.
-		             * @see {@link https://api.slack.com/methods/api.test `api.test` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/api.test `api.test` API reference}.
 		             */
 		            test: bindApiCallWithOptionalArgument(this, 'api.test'),
 		        };
@@ -54846,17 +54959,17 @@ function requireMethods () {
 		            threads: {
 		                /**
 		                 * @description Set loading status to indicate that the app is building a response.
-		                 * @see {@link https://api.slack.com/methods/assistant.threads.setStatus `assistant.threads.setStatus` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/assistant.threads.setStatus `assistant.threads.setStatus` API reference}.
 		                 */
 		                setStatus: bindApiCall(this, 'assistant.threads.setStatus'),
 		                /**
 		                 * @description Set suggested prompts for the user. Can suggest up to four prompts.
-		                 * @see {@link https://api.slack.com/methods/assistant.threads.setSuggestedPrompts `assistant.threads.setSuggestedPrompts` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/assistant.threads.setSuggestedPrompts `assistant.threads.setSuggestedPrompts` API reference}.
 		                 */
 		                setSuggestedPrompts: bindApiCall(this, 'assistant.threads.setSuggestedPrompts'),
 		                /**
 		                 * @description Set the title of the thread. This is shown when a user views the app's chat history.
-		                 * @see {@link https://api.slack.com/methods/assistant.threads.setTitle `assistant.threads.setTitle` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/assistant.threads.setTitle `assistant.threads.setTitle` API reference}.
 		                 */
 		                setTitle: bindApiCall(this, 'assistant.threads.setTitle'),
 		            },
@@ -54866,7 +54979,7 @@ function requireMethods () {
 		                /**
 		                 * @description Generate a temporary Socket Mode WebSocket URL that your app can connect to in order to receive
 		                 * events and interactive payloads over.
-		                 * @see {@link https://api.slack.com/methods/apps.connections.open `apps.connections.open` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/apps.connections.open `apps.connections.open` API reference}.
 		                 */
 		                open: bindApiCallWithOptionalArgument(this, 'apps.connections.open'),
 		            },
@@ -54875,7 +54988,7 @@ function requireMethods () {
 		                    /**
 		                     * @description Get a list of authorizations for the given event context.
 		                     * Each authorization represents an app installation that the event is visible to.
-		                     * @see {@link https://api.slack.com/methods/apps.event.authorizations.list `apps.event.authorizations.list` API reference}.
+		                     * @see {@link https://docs.slack.dev/reference/methods/apps.event.authorizations.list `apps.event.authorizations.list` API reference}.
 		                     */
 		                    list: bindApiCall(this, 'apps.event.authorizations.list'),
 		                },
@@ -54883,46 +54996,46 @@ function requireMethods () {
 		            manifest: {
 		                /**
 		                 * @description Create an app from an app manifest.
-		                 * @see {@link https://api.slack.com/methods/apps.manifest.create `apps.manifest.create` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/apps.manifest.create `apps.manifest.create` API reference}.
 		                 */
 		                create: bindApiCall(this, 'apps.manifest.create'),
 		                /**
 		                 * @description Permanently deletes an app created through app manifests.
-		                 * @see {@link https://api.slack.com/methods/apps.manifest.delete `apps.manifest.delete` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/apps.manifest.delete `apps.manifest.delete` API reference}.
 		                 */
 		                delete: bindApiCall(this, 'apps.manifest.delete'),
 		                /**
 		                 * @description Export an app manifest from an existing app.
-		                 * @see {@link https://api.slack.com/methods/apps.manifest.export `apps.manifest.export` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/apps.manifest.export `apps.manifest.export` API reference}.
 		                 */
 		                export: bindApiCall(this, 'apps.manifest.export'),
 		                /**
 		                 * @description Update an app from an app manifest.
-		                 * @see {@link https://api.slack.com/methods/apps.manifest.update `apps.manifest.update` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/apps.manifest.update `apps.manifest.update` API reference}.
 		                 */
 		                update: bindApiCall(this, 'apps.manifest.update'),
 		                /**
 		                 * @description Validate an app manifest.
-		                 * @see {@link https://api.slack.com/methods/apps.manifest.validate `apps.manifest.validate` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/apps.manifest.validate `apps.manifest.validate` API reference}.
 		                 */
 		                validate: bindApiCall(this, 'apps.manifest.validate'),
 		            },
 		            /**
 		             * @description Uninstalls your app from a workspace.
-		             * @see {@link https://api.slack.com/methods/apps.uninstall `apps.uninstall` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/apps.uninstall `apps.uninstall` API reference}.
 		             */
 		            uninstall: bindApiCall(this, 'apps.uninstall'),
 		        };
 		        this.auth = {
 		            /**
 		             * @description Revokes a token.
-		             * @see {@link https://api.slack.com/methods/auth.revoke `auth.revoke` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/auth.revoke `auth.revoke` API reference}.
 		             */
 		            revoke: bindApiCallWithOptionalArgument(this, 'auth.revoke'),
 		            teams: {
 		                /**
 		                 * @description Obtain a full list of workspaces your org-wide app has been approved for.
-		                 * @see {@link https://api.slack.com/methods/auth.teams.list `auth.teams.list` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/auth.teams.list `auth.teams.list` API reference}.
 		                 */
 		                list: bindApiCallWithOptionalArgument(this, 'auth.teams.list'),
 		            },
@@ -54931,57 +55044,57 @@ function requireMethods () {
 		        this.bookmarks = {
 		            /**
 		             * @description Add bookmark to a channel.
-		             * @see {@link https://api.slack.com/methods/bookmarks.add `bookmarks.add` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/bookmarks.add `bookmarks.add` API reference}.
 		             */
 		            add: bindApiCall(this, 'bookmarks.add'),
 		            /**
 		             * @description Edit bookmark.
-		             * @see {@link https://api.slack.com/methods/bookmarks.edit `bookmarks.edit` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/bookmarks.edit `bookmarks.edit` API reference}.
 		             */
 		            edit: bindApiCall(this, 'bookmarks.edit'),
 		            /**
 		             * @description List bookmarks for a channel.
-		             * @see {@link https://api.slack.com/methods/bookmarks.list `bookmarks.list` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/bookmarks.list `bookmarks.list` API reference}.
 		             */
 		            list: bindApiCall(this, 'bookmarks.list'),
 		            /**
 		             * @description Remove bookmark from a channel.
-		             * @see {@link https://api.slack.com/methods/bookmarks.remove `bookmarks.remove` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/bookmarks.remove `bookmarks.remove` API reference}.
 		             */
 		            remove: bindApiCall(this, 'bookmarks.remove'),
 		        };
 		        this.bots = {
 		            /**
 		             * @description Gets information about a bot user.
-		             * @see {@link https://api.slack.com/methods/bots.info `bots.info` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/bots.info `bots.info` API reference}.
 		             */
 		            info: bindApiCallWithOptionalArgument(this, 'bots.info'),
 		        };
 		        this.calls = {
 		            /**
 		             * @description Registers a new Call.
-		             * @see {@link https://api.slack.com/methods/calls.add `calls.add` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/calls.add `calls.add` API reference}.
 		             */
 		            add: bindApiCall(this, 'calls.add'),
 		            /**
 		             * @description Ends a Call.
-		             * @see {@link https://api.slack.com/methods/calls.end `calls.end` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/calls.end `calls.end` API reference}.
 		             */
 		            end: bindApiCall(this, 'calls.end'),
 		            /**
 		             * @description Returns information about a Call.
-		             * @see {@link https://api.slack.com/methods/calls.info `calls.info` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/calls.info `calls.info` API reference}.
 		             */
 		            info: bindApiCall(this, 'calls.info'),
 		            /**
 		             * @description Updates information about a Call.
-		             * @see {@link https://api.slack.com/methods/calls.info `calls.info` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/calls.update `calls.update` API reference}.
 		             */
 		            update: bindApiCall(this, 'calls.update'),
 		            participants: {
 		                /**
 		                 * @description Registers new participants added to a Call.
-		                 * @see {@link https://api.slack.com/methods/calls.participants.add `calls.participants.add` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/calls.participants.add `calls.participants.add` API reference}.
 		                 */
 		                add: bindApiCall(this, 'calls.participants.add'),
 		                remove: bindApiCall(this, 'calls.participants.remove'),
@@ -54991,34 +55104,34 @@ function requireMethods () {
 		            access: {
 		                /**
 		                 * @description Remove access to a canvas for specified entities.
-		                 * @see {@link https://api.slack.com/methods/canvases.access.delete `canvases.access.delete` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/canvases.access.delete `canvases.access.delete` API reference}.
 		                 */
 		                delete: bindApiCall(this, 'canvases.access.delete'),
 		                /**
 		                 * @description Sets the access level to a canvas for specified entities.
-		                 * @see {@link https://api.slack.com/methods/canvases.access.set `canvases.access.set` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/canvases.access.set `canvases.access.set` API reference}.
 		                 */
 		                set: bindApiCall(this, 'canvases.access.set'),
 		            },
 		            /**
 		             * @description Create Canvas for a user.
-		             * @see {@link https://api.slack.com/methods/canvases.create `canvases.create` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/canvases.create `canvases.create` API reference}.
 		             */
 		            create: bindApiCallWithOptionalArgument(this, 'canvases.create'),
 		            /**
 		             * @description Deletes a canvas.
-		             * @see {@link https://api.slack.com/methods/canvases.delete `canvases.delete` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/canvases.delete `canvases.delete` API reference}.
 		             */
 		            delete: bindApiCall(this, 'canvases.delete'),
 		            /**
 		             * @description Update an existing canvas.
-		             * @see {@link https://api.slack.com/methods/canvases.edit `canvases.edit` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/canvases.edit `canvases.edit` API reference}.
 		             */
 		            edit: bindApiCall(this, 'canvases.edit'),
 		            sections: {
 		                /**
 		                 * @description Find sections matching the provided criteria.
-		                 * @see {@link https://api.slack.com/methods/canvases.sections.lookup `canvases.sections.lookup` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/canvases.sections.lookup `canvases.sections.lookup` API reference}.
 		                 */
 		                lookup: bindApiCall(this, 'canvases.sections.lookup'),
 		            },
@@ -55026,288 +55139,288 @@ function requireMethods () {
 		        this.chat = {
 		            /**
 		             * @description Deletes a message.
-		             * @see {@link https://api.slack.com/methods/chat.delete `chat.delete` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/chat.delete `chat.delete` API reference}.
 		             */
 		            delete: bindApiCall(this, 'chat.delete'),
 		            /**
 		             * @description Deletes a pending scheduled message from the queue.
-		             * @see {@link https://api.slack.com/methods/chat.deleteScheduledMessage `chat.deleteScheduledMessage` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/chat.deleteScheduledMessage `chat.deleteScheduledMessage` API reference}.
 		             */
 		            deleteScheduledMessage: bindApiCall(this, 'chat.deleteScheduledMessage'),
 		            /**
 		             * @description Retrieve a permalink URL for a specific extant message.
-		             * @see {@link https://api.slack.com/methods/chat.getPermalink `chat.getPermalink` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/chat.getPermalink `chat.getPermalink` API reference}.
 		             */
 		            getPermalink: bindApiCall(this, 'chat.getPermalink'),
 		            /**
 		             * @description Share a me message into a channel.
-		             * @see {@link https://api.slack.com/methods/chat.meMessage `chat.meMessage` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/chat.meMessage `chat.meMessage` API reference}.
 		             */
 		            meMessage: bindApiCall(this, 'chat.meMessage'),
 		            /**
 		             * @description Sends an ephemeral message to a user in a channel.
-		             * @see {@link https://api.slack.com/methods/chat.postEphemeral `chat.postEphemeral` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/chat.postEphemeral `chat.postEphemeral` API reference}.
 		             */
 		            postEphemeral: bindApiCall(this, 'chat.postEphemeral'),
 		            /**
 		             * @description Sends a message to a channel.
-		             * @see {@link https://api.slack.com/methods/chat.postMessage `chat.postMessage` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/chat.postMessage `chat.postMessage` API reference}.
 		             */
 		            postMessage: bindApiCall(this, 'chat.postMessage'),
 		            /**
 		             * @description Schedules a message to be sent to a channel.
-		             * @see {@link https://api.slack.com/methods/chat.scheduleMessage `chat.scheduleMessage` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/chat.scheduleMessage `chat.scheduleMessage` API reference}.
 		             */
 		            scheduleMessage: bindApiCall(this, 'chat.scheduleMessage'),
 		            scheduledMessages: {
 		                /**
 		                 * @description Returns a list of scheduled messages.
-		                 * @see {@link https://api.slack.com/methods/chat.scheduledMessages.list `chat.scheduledMessages.list` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/chat.scheduledMessages.list `chat.scheduledMessages.list` API reference}.
 		                 */
 		                list: bindApiCallWithOptionalArgument(this, 'chat.scheduledMessages.list'),
 		            },
 		            /**
 		             * @description Provide custom unfurl behavior for user-posted URLs.
-		             * @see {@link https://api.slack.com/methods/chat.unfurl `chat.unfurl` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/chat.unfurl `chat.unfurl` API reference}.
 		             */
 		            unfurl: bindApiCall(this, 'chat.unfurl'),
 		            /**
 		             * @description Updates a message.
-		             * @see {@link https://api.slack.com/methods/chat.update `chat.update` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/chat.update `chat.update` API reference}.
 		             */
 		            update: bindApiCall(this, 'chat.update'),
 		        };
 		        this.conversations = {
 		            /**
 		             * @description Accepts an invitation to a Slack Connect channel.
-		             * @see {@link https://api.slack.com/methods/conversations.acceptSharedInvite `conversations.acceptSharedInvite` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/conversations.acceptSharedInvite `conversations.acceptSharedInvite` API reference}.
 		             */
 		            acceptSharedInvite: bindApiCall(this, 'conversations.acceptSharedInvite'),
 		            /**
 		             * @description Approves an invitation to a Slack Connect channel.
-		             * @see {@link https://api.slack.com/methods/conversations.approveSharedInvite `conversations.approveSharedInvite` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/conversations.approveSharedInvite `conversations.approveSharedInvite` API reference}.
 		             */
 		            approveSharedInvite: bindApiCall(this, 'conversations.approveSharedInvite'),
 		            /**
 		             * @description Archives a conversation.
-		             * @see {@link https://api.slack.com/methods/conversations.archive `conversations.archive` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/conversations.archive `conversations.archive` API reference}.
 		             */
 		            archive: bindApiCall(this, 'conversations.archive'),
 		            canvases: {
 		                /**
 		                 * @description Create a Channel Canvas for a channel.
-		                 * @see {@link https://api.slack.com/methods/conversations.canvases.create `conversations.canvases.create` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/conversations.canvases.create `conversations.canvases.create` API reference}.
 		                 */
 		                create: bindApiCall(this, 'conversations.canvases.create'),
 		            },
 		            /**
 		             * @description Closes a direct message or multi-person direct message.
-		             * @see {@link https://api.slack.com/methods/conversations.close `conversations.close` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/conversations.close `conversations.close` API reference}.
 		             */
 		            close: bindApiCall(this, 'conversations.close'),
 		            /**
 		             * @description Initiates a public or private channel-based conversation.
-		             * @see {@link https://api.slack.com/methods/conversations.create `conversations.create` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/conversations.create `conversations.create` API reference}.
 		             */
 		            create: bindApiCall(this, 'conversations.create'),
 		            /**
 		             * @description Declines an invitation to a Slack Connect channel.
-		             * @see {@link https://api.slack.com/methods/conversations.declineSharedInvite `conversations.declineSharedInvite` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/conversations.declineSharedInvite `conversations.declineSharedInvite` API reference}.
 		             */
 		            declineSharedInvite: bindApiCall(this, 'conversations.declineSharedInvite'),
 		            externalInvitePermissions: {
 		                /**
 		                 * @description Convert a team in a shared channel from an External Limited channel to a fully shared Slack
 		                 * Connect channel or vice versa.
-		                 * @see {@link https://api.slack.com/methods/conversations.externalInvitePermissions.set `conversations.externalInvitePermissions.set` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/conversations.externalInvitePermissions.set `conversations.externalInvitePermissions.set` API reference}.
 		                 */
 		                set: bindApiCall(this, 'conversations.externalInvitePermissions.set'),
 		            },
 		            /**
 		             * @description Fetches a conversation's history of messages and events.
-		             * @see {@link https://api.slack.com/methods/conversations.history `conversations.history` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/conversations.history `conversations.history` API reference}.
 		             */
 		            history: bindApiCall(this, 'conversations.history'),
 		            /**
 		             * @description Retrieve information about a conversation.
-		             * @see {@link https://api.slack.com/methods/conversations.info `conversations.info` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/conversations.info `conversations.info` API reference}.
 		             */
 		            info: bindApiCall(this, 'conversations.info'),
 		            /**
 		             * @description Invites users to a channel.
-		             * @see {@link https://api.slack.com/methods/conversations.invite `conversations.invite` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/conversations.invite `conversations.invite` API reference}.
 		             */
 		            invite: bindApiCall(this, 'conversations.invite'),
 		            /**
 		             * @description Sends an invitation to a Slack Connect channel.
-		             * @see {@link https://api.slack.com/methods/conversations.inviteShared `conversations.inviteShared` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/conversations.inviteShared `conversations.inviteShared` API reference}.
 		             */
 		            inviteShared: bindApiCall(this, 'conversations.inviteShared'),
 		            /**
 		             * @description Joins an existing conversation.
-		             * @see {@link https://api.slack.com/methods/conversations.join `conversations.join` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/conversations.join `conversations.join` API reference}.
 		             */
 		            join: bindApiCall(this, 'conversations.join'),
 		            /**
 		             * @description Removes a user from a conversation.
-		             * @see {@link https://api.slack.com/methods/conversations.kick `conversations.kick` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/conversations.kick `conversations.kick` API reference}.
 		             */
 		            kick: bindApiCall(this, 'conversations.kick'),
 		            /**
 		             * @description Leaves a conversation.
-		             * @see {@link https://api.slack.com/methods/conversations.leave `conversations.leave` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/conversations.leave `conversations.leave` API reference}.
 		             */
 		            leave: bindApiCall(this, 'conversations.leave'),
 		            /**
 		             * @description List all channels in a Slack team.
-		             * @see {@link https://api.slack.com/methods/conversations.list `conversations.list` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/conversations.list `conversations.list` API reference}.
 		             */
 		            list: bindApiCallWithOptionalArgument(this, 'conversations.list'),
 		            /**
 		             * @description Lists shared channel invites that have been generated or received but have not been approved by
 		             * all parties.
-		             * @see {@link https://api.slack.com/methods/conversations.listConnectInvites `conversations.listConnectInvites` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/conversations.listConnectInvites `conversations.listConnectInvites` API reference}.
 		             */
 		            listConnectInvites: bindApiCallWithOptionalArgument(this, 'conversations.listConnectInvites'),
 		            /**
 		             * @description Sets the read cursor in a channel.
-		             * @see {@link https://api.slack.com/methods/conversations.mark `conversations.mark` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/conversations.mark `conversations.mark` API reference}.
 		             */
 		            mark: bindApiCall(this, 'conversations.mark'),
 		            /**
 		             * @description Retrieve members of a conversation.
-		             * @see {@link https://api.slack.com/methods/conversations.members `conversations.members` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/conversations.members `conversations.members` API reference}.
 		             */
 		            members: bindApiCall(this, 'conversations.members'),
 		            /**
 		             * @description Opens or resumes a direct message or multi-person direct message.
-		             * @see {@link https://api.slack.com/methods/conversations.open `conversations.open` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/conversations.open `conversations.open` API reference}.
 		             */
 		            open: bindApiCall(this, 'conversations.open'),
 		            /**
 		             * @description Renames a conversation.
-		             * @see {@link https://api.slack.com/methods/conversations.rename `conversations.rename` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/conversations.rename `conversations.rename` API reference}.
 		             */
 		            rename: bindApiCall(this, 'conversations.rename'),
 		            /**
 		             * @description Retrieve a thread of messages posted to a conversation.
-		             * @see {@link https://api.slack.com/methods/conversations.replies `conversations.replies` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/conversations.replies `conversations.replies` API reference}.
 		             */
 		            replies: bindApiCall(this, 'conversations.replies'),
 		            requestSharedInvite: {
 		                /**
 		                 * @description Approves a request to add an external user to a channel and sends them a Slack Connect invite.
-		                 * @see {@link https://api.slack.com/methods/conversations.requestSharedInvite.approve `conversations.requestSharedInvite.approve` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/conversations.requestSharedInvite.approve `conversations.requestSharedInvite.approve` API reference}.
 		                 */
 		                approve: bindApiCall(this, 'conversations.requestSharedInvite.approve'),
 		                /**
 		                 * @description Denies a request to invite an external user to a channel.
-		                 * @see {@link https://api.slack.com/methods/conversations.requestSharedInvite.deny `conversations.requestSharedInvite.deny` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/conversations.requestSharedInvite.deny `conversations.requestSharedInvite.deny` API reference}.
 		                 */
 		                deny: bindApiCall(this, 'conversations.requestSharedInvite.deny'),
 		                /**
 		                 * @description Lists requests to add external users to channels with ability to filter.
-		                 * @see {@link https://api.slack.com/methods/conversations.requestSharedInvite.list `conversations.requestSharedInvite.list` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/conversations.requestSharedInvite.list `conversations.requestSharedInvite.list` API reference}.
 		                 */
 		                list: bindApiCallWithOptionalArgument(this, 'conversations.requestSharedInvite.list'),
 		            },
 		            /**
 		             * @description Sets the purpose for a conversation.
-		             * @see {@link https://api.slack.com/methods/conversations.setPurpose `conversations.setPurpose` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/conversations.setPurpose `conversations.setPurpose` API reference}.
 		             */
 		            setPurpose: bindApiCall(this, 'conversations.setPurpose'),
 		            /**
 		             * @description Sets the topic for a conversation.
-		             * @see {@link https://api.slack.com/methods/conversations.setTopic `conversations.setTopic` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/conversations.setTopic `conversations.setTopic` API reference}.
 		             */
 		            setTopic: bindApiCall(this, 'conversations.setTopic'),
 		            /**
 		             * @description Reverses conversation archival.
-		             * @see {@link https://api.slack.com/methods/conversations.unarchive `conversations.unarchive` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/conversations.unarchive `conversations.unarchive` API reference}.
 		             */
 		            unarchive: bindApiCall(this, 'conversations.unarchive'),
 		        };
 		        this.dialog = {
 		            /**
 		             * @description Open a dialog with a user.
-		             * @see {@link https://api.slack.com/methods/dialog.open `dialog.open` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/dialog.open `dialog.open` API reference}.
 		             */
 		            open: bindApiCall(this, 'dialog.open'),
 		        };
 		        this.dnd = {
 		            /**
 		             * @description Ends the current user's Do Not Disturb session immediately.
-		             * @see {@link https://api.slack.com/methods/dnd.endDnd `dnd.endDnd` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/dnd.endDnd `dnd.endDnd` API reference}.
 		             */
 		            endDnd: bindApiCallWithOptionalArgument(this, 'dnd.endDnd'),
 		            /**
 		             * @description Ends the current user's snooze mode immediately.
-		             * @see {@link https://api.slack.com/methods/dnd.endSnooze `dnd.endSnooze` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/dnd.endSnooze `dnd.endSnooze` API reference}.
 		             */
 		            endSnooze: bindApiCallWithOptionalArgument(this, 'dnd.endSnooze'),
 		            /**
 		             * @description Retrieves a user's current Do Not Disturb status.
-		             * @see {@link https://api.slack.com/methods/dnd.info `dnd.info` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/dnd.info `dnd.info` API reference}.
 		             */
 		            info: bindApiCallWithOptionalArgument(this, 'dnd.info'),
 		            /**
 		             * @description Turns on Do Not Disturb mode for the current user, or changes its duration.
-		             * @see {@link https://api.slack.com/methods/dnd.setSnooze `dnd.setSnooze` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/dnd.setSnooze `dnd.setSnooze` API reference}.
 		             */
 		            setSnooze: bindApiCall(this, 'dnd.setSnooze'),
 		            /**
 		             * @description Retrieves the Do Not Disturb status for up to 50 users on a team.
-		             * @see {@link https://api.slack.com/methods/dnd.teamInfo `dnd.teamInfo` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/dnd.teamInfo `dnd.teamInfo` API reference}.
 		             */
 		            teamInfo: bindApiCall(this, 'dnd.teamInfo'),
 		        };
 		        this.emoji = {
 		            /**
 		             * @description Lists custom emoji for a team.
-		             * @see {@link https://api.slack.com/methods/emoji.list `emoji.list` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/emoji.list `emoji.list` API reference}.
 		             */
 		            list: bindApiCallWithOptionalArgument(this, 'emoji.list'),
 		        };
 		        this.files = {
 		            /**
-		             * @description Finishes an upload started with {@link https://api.slack.com/methods/files.getUploadURLExternal `files.getUploadURLExternal`}.
-		             * @see {@link https://api.slack.com/methods/files.completeUploadExternal `files.completeUploadExternal` API reference}.
+		             * @description Finishes an upload started with {@link https://docs.slack.dev/reference/methods/files.getUploadURLExternal `files.getUploadURLExternal`}.
+		             * @see {@link https://docs.slack.dev/reference/methods/files.completeUploadExternal `files.completeUploadExternal` API reference}.
 		             */
 		            completeUploadExternal: bindApiCall(this, 'files.completeUploadExternal'),
 		            /**
 		             * @description Deletes a file.
-		             * @see {@link https://api.slack.com/methods/files.delete `files.delete` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/files.delete `files.delete` API reference}.
 		             */
 		            delete: bindApiCall(this, 'files.delete'),
 		            /**
 		             * @description Gets a URL for an edge external file upload.
-		             * @see {@link https://api.slack.com/methods/files.getUploadURLExternal `files.getUploadURLExternal` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/files.getUploadURLExternal `files.getUploadURLExternal` API reference}.
 		             */
 		            getUploadURLExternal: bindApiCall(this, 'files.getUploadURLExternal'),
 		            /**
 		             * @description Gets information about a file.
-		             * @see {@link https://api.slack.com/methods/files.info `files.info` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/files.info `files.info` API reference}.
 		             */
 		            info: bindApiCall(this, 'files.info'),
 		            /**
 		             * @description List files for a team, in a channel, or from a user with applied filters.
-		             * @see {@link https://api.slack.com/methods/files.list `files.list` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/files.list `files.list` API reference}.
 		             */
 		            list: bindApiCall(this, 'files.list'),
 		            /**
 		             * @description Revokes public/external sharing access for a file.
-		             * @see {@link https://api.slack.com/methods/files.revokePublicURL `files.revokePublicURL` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/files.revokePublicURL `files.revokePublicURL` API reference}.
 		             */
 		            revokePublicURL: bindApiCall(this, 'files.revokePublicURL'),
 		            /**
 		             * @description Enables a file for public/external sharing.
-		             * @see {@link https://api.slack.com/methods/files.revokePublicURL `files.revokePublicURL` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/files.sharedPublicURL `files.sharedPublicURL` API reference}.
 		             */
 		            sharedPublicURL: bindApiCall(this, 'files.sharedPublicURL'),
 		            /**
 		             * @description Uploads or creates a file.
-		             * @deprecated Use `uploadV2` instead. See {@link https://api.slack.com/changelog/2024-04-a-better-way-to-upload-files-is-here-to-stay our post on retiring `files.upload`}.
-		             * @see {@link https://api.slack.com/methods/files.upload `files.upload` API reference}.
+		             * @deprecated Use `uploadV2` instead. See {@link https://docs.slack.dev/changelog/2024-04-a-better-way-to-upload-files-is-here-to-stay our post on retiring `files.upload`}.
+		             * @see {@link https://docs.slack.dev/reference/methods/files.upload `files.upload` API reference}.
 		             */
 		            upload: bindApiCall(this, 'files.upload'),
 		            /**
@@ -55327,39 +55440,39 @@ function requireMethods () {
 		            comments: {
 		                /**
 		                 * @description Deletes an existing comment on a file.
-		                 * @see {@link https://api.slack.com/methods/files.comments.delete `files.comments.delete` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/files.comments.delete `files.comments.delete` API reference}.
 		                 */
 		                delete: bindApiCall(this, 'files.comments.delete'),
 		            },
 		            remote: {
 		                /**
 		                 * @description Adds a file from a remote service.
-		                 * @see {@link https://api.slack.com/methods/files.remote.add `files.remote.add` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/files.remote.add `files.remote.add` API reference}.
 		                 */
 		                add: bindApiCall(this, 'files.remote.add'),
 		                /**
 		                 * @description Retrieve information about a remote file added to Slack.
-		                 * @see {@link https://api.slack.com/methods/files.remote.info `files.remote.info` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/files.remote.info `files.remote.info` API reference}.
 		                 */
 		                info: bindApiCall(this, 'files.remote.info'),
 		                /**
 		                 * @description List remote files added to Slack.
-		                 * @see {@link https://api.slack.com/methods/files.remote.list `files.remote.list` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/files.remote.list `files.remote.list` API reference}.
 		                 */
 		                list: bindApiCall(this, 'files.remote.list'),
 		                /**
 		                 * @description Remove a remote file.
-		                 * @see {@link https://api.slack.com/methods/files.remote.remove `files.remote.remove` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/files.remote.remove `files.remote.remove` API reference}.
 		                 */
 		                remove: bindApiCall(this, 'files.remote.remove'),
 		                /**
 		                 * @description Share a remote file into a channel.
-		                 * @see {@link https://api.slack.com/methods/files.remote.share `files.remote.share` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/files.remote.share `files.remote.share` API reference}.
 		                 */
 		                share: bindApiCall(this, 'files.remote.share'),
 		                /**
 		                 * @description Updates an existing remote file.
-		                 * @see {@link https://api.slack.com/methods/files.remote.update `files.remote.update` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/files.remote.update `files.remote.update` API reference}.
 		                 */
 		                update: bindApiCall(this, 'files.remote.update'),
 		            },
@@ -55367,19 +55480,19 @@ function requireMethods () {
 		        this.functions = {
 		            /**
 		             * @description Signal the failure to execute a Custom Function.
-		             * @see {@link https://api.slack.com/methods/functions.completeError `functions.completeError` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/functions.completeError `functions.completeError` API reference}.
 		             */
 		            completeError: bindApiCall(this, 'functions.completeError'),
 		            /**
 		             * @description Signal the successful completion of a Custom Function.
-		             * @see {@link https://api.slack.com/methods/functions.completeSuccess `functions.completeSuccess` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/functions.completeSuccess `functions.completeSuccess` API reference}.
 		             */
 		            completeSuccess: bindApiCall(this, 'functions.completeSuccess'),
 		        };
 		        this.migration = {
 		            /**
 		             * @description For Enterprise Grid workspaces, map local user IDs to global user IDs.
-		             * @see {@link https://api.slack.com/methods/migration.exchange `migration.exchange` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/migration.exchange `migration.exchange` API reference}.
 		             */
 		            exchange: bindApiCall(this, 'migration.exchange'),
 		        };
@@ -55387,18 +55500,18 @@ function requireMethods () {
 		            /**
 		             * @description Exchanges a temporary OAuth verifier code for an access token.
 		             * @deprecated This is a legacy method only used by classic Slack apps. Use `oauth.v2.access` for new Slack apps.
-		             * @see {@link https://api.slack.com/methods/oauth.access `oauth.access` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/oauth.access `oauth.access` API reference}.
 		             */
 		            access: bindApiCall(this, 'oauth.access'),
 		            v2: {
 		                /**
 		                 * @description Exchanges a temporary OAuth verifier code for an access token.
-		                 * @see {@link https://api.slack.com/methods/oauth.v2.access `oauth.v2.access` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/oauth.v2.access `oauth.v2.access` API reference}.
 		                 */
 		                access: bindApiCall(this, 'oauth.v2.access'),
 		                /**
 		                 * @description Exchanges a legacy access token for a new expiring access token and refresh token.
-		                 * @see {@link https://api.slack.com/methods/oauth.v2.exchange `oauth.v2.exchange` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/oauth.v2.exchange `oauth.v2.exchange` API reference}.
 		                 */
 		                exchange: bindApiCall(this, 'oauth.v2.exchange'),
 		            },
@@ -55406,13 +55519,13 @@ function requireMethods () {
 		        this.openid = {
 		            connect: {
 		                /**
-		                 * @description Exchanges a temporary OAuth verifier code for an access token for {@link https://api.slack.com/authentication/sign-in-with-slack Sign in with Slack}.
-		                 * @see {@link https://api.slack.com/methods/openid.connect.token `openid.connect.token` API reference}.
+		                 * @description Exchanges a temporary OAuth verifier code for an access token for {@link https://docs.slack.dev/authentication/sign-in-with-slack Sign in with Slack}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/openid.connect.token `openid.connect.token` API reference}.
 		                 */
 		                token: bindApiCall(this, 'openid.connect.token'),
 		                /**
-		                 * @description Get the identity of a user who has authorized {@link https://api.slack.com/authentication/sign-in-with-slack Sign in with Slack}.
-		                 * @see {@link https://api.slack.com/methods/openid.connect.userInfo `openid.connect.userInfo` API reference}.
+		                 * @description Get the identity of a user who has authorized {@link https://docs.slack.dev/authentication/sign-in-with-slack Sign in with Slack}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/openid.connect.userInfo `openid.connect.userInfo` API reference}.
 		                 */
 		                userInfo: bindApiCallWithOptionalArgument(this, 'openid.connect.userInfo'),
 		            },
@@ -55420,152 +55533,152 @@ function requireMethods () {
 		        this.pins = {
 		            /**
 		             * @description Pins an item to a channel.
-		             * @see {@link https://api.slack.com/methods/pins.add `pins.add` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/pins.add `pins.add` API reference}.
 		             */
 		            add: bindApiCall(this, 'pins.add'),
 		            /**
 		             * @description Lists items pinned to a channel.
-		             * @see {@link https://api.slack.com/methods/pins.list `pins.list` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/pins.list `pins.list` API reference}.
 		             */
 		            list: bindApiCall(this, 'pins.list'),
 		            /**
 		             * @description Un-pins an item from a channel.
-		             * @see {@link https://api.slack.com/methods/pins.remove `pins.remove` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/pins.remove `pins.remove` API reference}.
 		             */
 		            remove: bindApiCall(this, 'pins.remove'),
 		        };
 		        this.reactions = {
 		            /**
 		             * @description Adds a reaction to an item.
-		             * @see {@link https://api.slack.com/methods/reactions.add `reactions.add` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/reactions.add `reactions.add` API reference}.
 		             */
 		            add: bindApiCall(this, 'reactions.add'),
 		            /**
 		             * @description Gets reactions for an item.
-		             * @see {@link https://api.slack.com/methods/reactions.get `reactions.get` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/reactions.get `reactions.get` API reference}.
 		             */
 		            get: bindApiCall(this, 'reactions.get'),
 		            /**
 		             * @description List reactions made by a user.
-		             * @see {@link https://api.slack.com/methods/reactions.list `reactions.list` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/reactions.list `reactions.list` API reference}.
 		             */
 		            list: bindApiCallWithOptionalArgument(this, 'reactions.list'),
 		            /**
 		             * @description Removes a reaction from an item.
-		             * @see {@link https://api.slack.com/methods/reactions.remove `reactions.remove` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/reactions.remove `reactions.remove` API reference}.
 		             */
 		            remove: bindApiCall(this, 'reactions.remove'),
 		        };
 		        // TODO: keep tabs on reminders APIs, may be deprecated once Later list APIs land
-		        // See: https://api.slack.com/changelog/2023-07-its-later-already-for-stars-and-reminders
+		        // See: https://docs.slack.dev/changelog/2023-07-its-later-already-for-stars-and-reminders
 		        this.reminders = {
 		            /**
 		             * @description Creates a reminder.
-		             * @see {@link https://api.slack.com/methods/reminders.add `reminders.add` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/reminders.add `reminders.add` API reference}.
 		             */
 		            add: bindApiCall(this, 'reminders.add'),
 		            /**
 		             * @description Marks a reminder as complete.
-		             * @see {@link https://api.slack.com/methods/reminders.complete `reminders.complete` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/reminders.complete `reminders.complete` API reference}.
 		             */
 		            complete: bindApiCall(this, 'reminders.complete'),
 		            /**
 		             * @description Deletes a reminder.
-		             * @see {@link https://api.slack.com/methods/reminders.delete `reminders.delete` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/reminders.delete `reminders.delete` API reference}.
 		             */
 		            delete: bindApiCall(this, 'reminders.delete'),
 		            /**
 		             * @description Gets information about a reminder.
-		             * @see {@link https://api.slack.com/methods/reminders.info `reminders.info` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/reminders.info `reminders.info` API reference}.
 		             */
 		            info: bindApiCall(this, 'reminders.info'),
 		            /**
 		             * @description Lists all reminders created by or for a given user.
-		             * @see {@link https://api.slack.com/methods/reminders.list `reminders.list` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/reminders.list `reminders.list` API reference}.
 		             */
 		            list: bindApiCallWithOptionalArgument(this, 'reminders.list'),
 		        };
 		        this.rtm = {
 		            /**
 		             * @description Starts a Real Time Messaging session.
-		             * @see {@link https://api.slack.com/methods/rtm.connect `rtm.connect` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/rtm.connect `rtm.connect` API reference}.
 		             */
 		            connect: bindApiCallWithOptionalArgument(this, 'rtm.connect'),
 		            /**
 		             * @description Starts a Real Time Messaging session.
-		             * @deprecated Use `rtm.connect` instead. See {@link https://api.slack.com/changelog/2021-10-rtm-start-to-stop our post on retiring `rtm.start`}.
-		             * @see {@link https://api.slack.com/methods/rtm.start `rtm.start` API reference}.
+		             * @deprecated Use `rtm.connect` instead. See {@link https://docs.slack.dev/changelog/2021-10-rtm-start-to-stop our post on retiring `rtm.start`}.
+		             * @see {@link https://docs.slack.dev/reference/methods/rtm.start `rtm.start` API reference}.
 		             */
 		            start: bindApiCallWithOptionalArgument(this, 'rtm.start'),
 		        };
 		        this.search = {
 		            /**
 		             * @description Searches for messages and files matching a query.
-		             * @see {@link https://api.slack.com/methods/search.all search.all` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/search.all search.all` API reference}.
 		             */
 		            all: bindApiCall(this, 'search.all'),
 		            /**
 		             * @description Searches for files matching a query.
-		             * @see {@link https://api.slack.com/methods/search.files search.files` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/search.files search.files` API reference}.
 		             */
 		            files: bindApiCall(this, 'search.files'),
 		            /**
 		             * @description Searches for messages matching a query.
-		             * @see {@link https://api.slack.com/methods/search.messages search.messages` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/search.messages search.messages` API reference}.
 		             */
 		            messages: bindApiCall(this, 'search.messages'),
 		        };
 		        this.team = {
 		            /**
 		             * @description Gets the access logs for the current team.
-		             * @see {@link https://api.slack.com/methods/team.accessLogs `team.accessLogs` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/team.accessLogs `team.accessLogs` API reference}.
 		             */
 		            accessLogs: bindApiCallWithOptionalArgument(this, 'team.accessLogs'),
 		            /**
 		             * @description Gets billable users information for the current team.
-		             * @see {@link https://api.slack.com/methods/team.billableInfo `team.billableInfo` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/team.billableInfo `team.billableInfo` API reference}.
 		             */
 		            billableInfo: bindApiCallWithOptionalArgument(this, 'team.billableInfo'),
 		            billing: {
 		                /**
 		                 * @description Reads a workspace's billing plan information.
-		                 * @see {@link https://api.slack.com/methods/team.billing.info `team.billing.info` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/team.billing.info `team.billing.info` API reference}.
 		                 */
 		                info: bindApiCall(this, 'team.billing.info'),
 		            },
 		            externalTeams: {
 		                /**
 		                 * @description Disconnect an external organization.
-		                 * @see {@link https://api.slack.com/methods/team.externalTeams.disconnect `team.externalTeams.disconnect` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/team.externalTeams.disconnect `team.externalTeams.disconnect` API reference}.
 		                 */
 		                disconnect: bindApiCall(this, 'team.externalTeams.disconnect'),
 		                /**
 		                 * @description Returns a list of all the external teams connected and details about the connection.
-		                 * @see {@link https://api.slack.com/methods/team.externalTeams.list `team.externalTeams.list` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/team.externalTeams.list `team.externalTeams.list` API reference}.
 		                 */
 		                list: bindApiCall(this, 'team.externalTeams.list'),
 		            },
 		            /**
 		             * @description Gets information about the current team.
-		             * @see {@link https://api.slack.com/methods/team.info `team.info` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/team.info `team.info` API reference}.
 		             */
 		            info: bindApiCallWithOptionalArgument(this, 'team.info'),
 		            /**
 		             * @description Gets the integration logs for the current team.
-		             * @see {@link https://api.slack.com/methods/team.integrationLogs `team.integrationLogs` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/team.integrationLogs `team.integrationLogs` API reference}.
 		             */
 		            integrationLogs: bindApiCallWithOptionalArgument(this, 'team.integrationLogs'),
 		            preferences: {
 		                /**
 		                 * @description Retrieve a list of a workspace's team preferences.
-		                 * @see {@link https://api.slack.com/methods/team.preferences.list `team.preferences.list` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/team.preferences.list `team.preferences.list` API reference}.
 		                 */
 		                list: bindApiCallWithOptionalArgument(this, 'team.preferences.list'),
 		            },
 		            profile: {
 		                /**
 		                 * @description Retrieve a team's profile.
-		                 * @see {@link https://api.slack.com/methods/team.profile.get `team.profile.get` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/team.profile.get `team.profile.get` API reference}.
 		                 */
 		                get: bindApiCallWithOptionalArgument(this, 'team.profile.get'),
 		            },
@@ -55574,7 +55687,7 @@ function requireMethods () {
 		            tokens: {
 		                /**
 		                 * @description Exchanges a refresh token for a new app configuration token.
-		                 * @see {@link https://api.slack.com/methods/tooling.tokens.rotate `tooling.tokens.rotate` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/tooling.tokens.rotate `tooling.tokens.rotate` API reference}.
 		                 */
 		                rotate: bindApiCall(this, 'tooling.tokens.rotate'),
 		            },
@@ -55582,38 +55695,38 @@ function requireMethods () {
 		        this.usergroups = {
 		            /**
 		             * @description Create a User Group.
-		             * @see {@link https://api.slack.com/methods/usergroups.create `usergroups.create` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/usergroups.create `usergroups.create` API reference}.
 		             */
 		            create: bindApiCall(this, 'usergroups.create'),
 		            /**
 		             * @description Disable an existing User Group.
-		             * @see {@link https://api.slack.com/methods/usergroups.disable `usergroups.disable` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/usergroups.disable `usergroups.disable` API reference}.
 		             */
 		            disable: bindApiCall(this, 'usergroups.disable'),
 		            /**
 		             * @description Enable an existing User Group.
-		             * @see {@link https://api.slack.com/methods/usergroups.enable `usergroups.enable` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/usergroups.enable `usergroups.enable` API reference}.
 		             */
 		            enable: bindApiCall(this, 'usergroups.enable'),
 		            /**
 		             * @description List all User Groups for a team.
-		             * @see {@link https://api.slack.com/methods/usergroups.list `usergroups.list` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/usergroups.list `usergroups.list` API reference}.
 		             */
 		            list: bindApiCallWithOptionalArgument(this, 'usergroups.list'),
 		            /**
 		             * @description Update an existing User Group.
-		             * @see {@link https://api.slack.com/methods/usergroups.update `usergroups.update` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/usergroups.update `usergroups.update` API reference}.
 		             */
 		            update: bindApiCall(this, 'usergroups.update'),
 		            users: {
 		                /**
 		                 * @description List all users in a User Group.
-		                 * @see {@link https://api.slack.com/methods/usergroups.users.list `usergroups.users.list` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/usergroups.users.list `usergroups.users.list` API reference}.
 		                 */
 		                list: bindApiCall(this, 'usergroups.users.list'),
 		                /**
 		                 * @description Update the list of users in a User Group.
-		                 * @see {@link https://api.slack.com/methods/usergroups.users.update `usergroups.users.update` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/usergroups.users.update `usergroups.users.update` API reference}.
 		                 */
 		                update: bindApiCall(this, 'usergroups.users.update'),
 		            },
@@ -55621,65 +55734,65 @@ function requireMethods () {
 		        this.users = {
 		            /**
 		             * @description List conversations the calling user may access.
-		             * @see {@link https://api.slack.com/methods/users.conversations `users.conversations` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/users.conversations `users.conversations` API reference}.
 		             */
 		            conversations: bindApiCall(this, 'users.conversations'),
 		            /**
 		             * @description Delete the user profile photo.
-		             * @see {@link https://api.slack.com/methods/users.deletePhoto `users.deletePhoto` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/users.deletePhoto `users.deletePhoto` API reference}.
 		             */
 		            deletePhoto: bindApiCall(this, 'users.deletePhoto'),
 		            discoverableContacts: {
 		                /**
 		                 * @description Lookup an email address to see if someone is on Slack.
-		                 * @see {@link https://api.slack.com/methods/users.discoverableContacts.lookup `users.discoverableContacts.lookup` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/users.discoverableContacts.lookup `users.discoverableContacts.lookup` API reference}.
 		                 */
 		                lookup: bindApiCall(this, 'users.discoverableContacts.lookup'),
 		            },
 		            /**
 		             * @description Gets user presence information.
-		             * @see {@link https://api.slack.com/methods/users.getPresence `users.getPresence` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/users.getPresence `users.getPresence` API reference}.
 		             */
 		            getPresence: bindApiCall(this, 'users.getPresence'),
 		            /**
 		             * @description Get a user's identity.
-		             * @see {@link https://api.slack.com/methods/users.identity `users.identity` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/users.identity `users.identity` API reference}.
 		             */
 		            identity: bindApiCall(this, 'users.identity'),
 		            /**
 		             * @description Gets information about a user.
-		             * @see {@link https://api.slack.com/methods/users.info `users.info` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/users.info `users.info` API reference}.
 		             */
 		            info: bindApiCall(this, 'users.info'),
 		            /**
 		             * @description Lists all users in a Slack team.
-		             * @see {@link https://api.slack.com/methods/users.list `users.list` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/users.list `users.list` API reference}.
 		             */
 		            list: bindApiCall(this, 'users.list'),
 		            /**
 		             * @description Find a user with an email address.
-		             * @see {@link https://api.slack.com/methods/users.lookupByEmail `users.lookupByEmail` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/users.lookupByEmail `users.lookupByEmail` API reference}.
 		             */
 		            lookupByEmail: bindApiCall(this, 'users.lookupByEmail'),
 		            /**
 		             * @description Set the user profile photo.
-		             * @see {@link https://api.slack.com/methods/users.setPhoto `users.setPhoto` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/users.setPhoto `users.setPhoto` API reference}.
 		             */
 		            setPhoto: bindApiCall(this, 'users.setPhoto'),
 		            /**
 		             * @description Manually sets user presence.
-		             * @see {@link https://api.slack.com/methods/users.setPresence `users.setPresence` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/users.setPresence `users.setPresence` API reference}.
 		             */
 		            setPresence: bindApiCall(this, 'users.setPresence'),
 		            profile: {
 		                /**
 		                 * @description Retrieve a user's profile information, including their custom status.
-		                 * @see {@link https://api.slack.com/methods/users.profile.get `users.profile.get` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/users.profile.get `users.profile.get` API reference}.
 		                 */
 		                get: bindApiCall(this, 'users.profile.get'),
 		                /**
 		                 * @description Set a user's profile information, including custom status.
-		                 * @see {@link https://api.slack.com/methods/users.profile.set `users.profile.set` API reference}.
+		                 * @see {@link https://docs.slack.dev/reference/methods/users.profile.set `users.profile.set` API reference}.
 		                 */
 		                set: bindApiCall(this, 'users.profile.set'),
 		            },
@@ -55687,22 +55800,22 @@ function requireMethods () {
 		        this.views = {
 		            /**
 		             * @description Open a view for a user.
-		             * @see {@link https://api.slack.com/methods/views.open `views.open` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/views.open `views.open` API reference}.
 		             */
 		            open: bindApiCall(this, 'views.open'),
 		            /**
 		             * @description Publish a static view for a user.
-		             * @see {@link https://api.slack.com/methods/views.publish `views.publish` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/views.publish `views.publish` API reference}.
 		             */
 		            publish: bindApiCall(this, 'views.publish'),
 		            /**
 		             * @description Push a view onto the stack of a root view.
-		             * @see {@link https://api.slack.com/methods/views.push `views.push` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/views.push `views.push` API reference}.
 		             */
 		            push: bindApiCall(this, 'views.push'),
 		            /**
 		             * @description Update an existing view.
-		             * @see {@link https://api.slack.com/methods/views.update `views.update` API reference}.
+		             * @see {@link https://docs.slack.dev/reference/methods/views.update `views.update` API reference}.
 		             */
 		            update: bindApiCall(this, 'views.update'),
 		        };
@@ -55711,53 +55824,75 @@ function requireMethods () {
 		        // ------------------
 		        // TODO: breaking changes for future majors:
 		        // - stars.* methods are marked as deprecated; once Later has APIs, these will see an official sunsetting timeline
-		        // - workflows.* methods, Sep 12 2024: https://api.slack.com/changelog/2023-08-workflow-steps-from-apps-step-back
+		        // - workflows.* methods, Sep 12 2024: https://docs.slack.dev/changelog/2023-08-workflow-steps-from-apps-step-back
 		        this.stars = {
 		            /**
 		             * @description Save an item for later. Formerly known as adding a star.
 		             * @deprecated Stars can still be added but they can no longer be viewed or interacted with by end-users.
-		             * See {@link https://api.slack.com/changelog/2023-07-its-later-already-for-stars-and-reminders our post on stars and the Later list}.
-		             * @see {@link https://api.slack.com/methods/stars.add `stars.add` API reference}.
+		             * See {@link https://docs.slack.dev/changelog/2023-07-its-later-already-for-stars-and-reminders our post on stars and the Later list}.
+		             * @see {@link https://docs.slack.dev/reference/methods/stars.add `stars.add` API reference}.
 		             */
 		            add: bindApiCall(this, 'stars.add'),
 		            /**
 		             * @description List a user's saved items, formerly known as stars.
 		             * @deprecated Stars can still be listed but they can no longer be viewed or interacted with by end-users.
-		             * See {@link https://api.slack.com/changelog/2023-07-its-later-already-for-stars-and-reminders our post on stars and the Later list}.
-		             * @see {@link https://api.slack.com/methods/stars.list `stars.list` API reference}.
+		             * See {@link https://docs.slack.dev/changelog/2023-07-its-later-already-for-stars-and-reminders our post on stars and the Later list}.
+		             * @see {@link https://docs.slack.dev/reference/methods/stars.list `stars.list` API reference}.
 		             */
 		            list: bindApiCall(this, 'stars.list'),
 		            /**
 		             * @description Remove a saved item from a user's saved items, formerly known as stars.
 		             * @deprecated Stars can still be removed but they can no longer be viewed or interacted with by end-users.
-		             * See {@link https://api.slack.com/changelog/2023-07-its-later-already-for-stars-and-reminders our post on stars and the Later list}.
-		             * @see {@link https://api.slack.com/methods/stars.remove `stars.remove` API reference}.
+		             * See {@link https://docs.slack.dev/changelog/2023-07-its-later-already-for-stars-and-reminders our post on stars and the Later list}.
+		             * @see {@link https://docs.slack.dev/reference/methods/stars.remove `stars.remove` API reference}.
 		             */
 		            remove: bindApiCall(this, 'stars.remove'),
 		        };
 		        this.workflows = {
+		            featured: {
+		                /**
+		                 * @description Add featured workflows to a channel.
+		                 * @see {@link https://docs.slack.dev/reference/methods/workflows.featured.add `workflows.featured.add` API reference}.
+		                 */
+		                add: bindApiCall(this, 'workflows.featured.add'),
+		                /**
+		                 * @description List the featured workflows for specified channels.
+		                 * @see {@link https://docs.slack.dev/reference/methods/workflows.featured.list `workflows.featured.list` API reference}.
+		                 */
+		                list: bindApiCall(this, 'workflows.featured.list'),
+		                /**
+		                 * @description Remove featured workflows from a channel.
+		                 * @see {@link https://docs.slack.dev/reference/methods/workflows.featured.remove `workflows.featured.remove` API reference}.
+		                 */
+		                remove: bindApiCall(this, 'workflows.featured.remove'),
+		                /**
+		                 * @description Set featured workflows for a channel.
+		                 * @see {@link https://docs.slack.dev/reference/methods/workflows.featured.set `workflows.featured.set` API reference}.
+		                 */
+		                set: bindApiCall(this, 'workflows.featured.set'),
+		            },
 		            /**
 		             * @description Indicate that an app's step in a workflow completed execution.
 		             * @deprecated Steps from Apps is deprecated.
 		             * We're retiring all Slack app functionality around Steps from Apps in September 2024.
-		             * See {@link https://api.slack.com/changelog/2023-08-workflow-steps-from-apps-step-back our post on deprecating Steps from Apps}.
-		             * @see {@link https://api.slack.com/methods/workflows.stepCompleted `workflows.stepCompleted` API reference}.
+		             * See {@link https://docs.slack.dev/changelog/2023-08-workflow-steps-from-apps-step-back our post on deprecating Steps from Apps}.
+		             * @see {@link https://docs.slack.dev/legacy/legacy-steps-from-apps/legacy-steps-from-apps-workflow_step-object `workflows.stepCompleted` API reference}.
 		             */
 		            stepCompleted: bindApiCall(this, 'workflows.stepCompleted'),
 		            /**
 		             * @description Indicate that an app's step in a workflow failed to execute.
 		             * @deprecated Steps from Apps is deprecated.
 		             * We're retiring all Slack app functionality around Steps from Apps in September 2024.
-		             * See {@link https://api.slack.com/changelog/2023-08-workflow-steps-from-apps-step-back our post on deprecating Steps from Apps}.
-		             * @see {@link https://api.slack.com/methods/workflows.stepFailed `workflows.stepFailed` API reference}.
+		             * See {@link https://docs.slack.dev/changelog/2023-08-workflow-steps-from-apps-step-back our post on deprecating Steps from Apps}.
+		             * @see {@link https://docs.slack.dev/legacy/legacy-steps-from-apps/legacy-steps-from-apps-workflow_step-object `workflows.stepFailed` API reference}.
 		             */
 		            stepFailed: bindApiCall(this, 'workflows.stepFailed'),
 		            /**
 		             * @description Update the configuration for a workflow step.
 		             * @deprecated Steps from Apps is deprecated.
 		             * We're retiring all Slack app functionality around Steps from Apps in September 2024.
-		             * See {@link https://api.slack.com/changelog/2023-08-workflow-steps-from-apps-step-back our post on deprecating Steps from Apps}.
-		             * @see {@link https://api.slack.com/methods/workflows.updateStep `workflows.updateStep` API reference}.
+		             * See {@link https://docs.slack.dev/changelog/2023-08-workflow-steps-from-apps-step-back our post on deprecating Steps from Apps}.
+		             * @see {@link https://docs.slack.dev/legacy/legacy-steps-from-apps/legacy-steps-from-apps-workflow_step-object `workflows.updateStep` API reference}.
 		             */
 		            updateStep: bindApiCall(this, 'workflows.updateStep'),
 		        };
@@ -55772,51 +55907,6 @@ function requireMethods () {
 		
 	} (methods));
 	return methods;
-}
-
-var retryPolicies = {};
-
-var hasRequiredRetryPolicies;
-
-function requireRetryPolicies () {
-	if (hasRequiredRetryPolicies) return retryPolicies;
-	hasRequiredRetryPolicies = 1;
-	(function (exports) {
-		Object.defineProperty(exports, "__esModule", { value: true });
-		exports.rapidRetryPolicy = exports.fiveRetriesInFiveMinutes = exports.tenRetriesInAboutThirtyMinutes = void 0;
-		/**
-		 * The default retry policy. Retry up to 10 times, over the span of about 30 minutes. It's not exact because
-		 * randomization has been added to prevent a stampeding herd problem (if all instances in your application are retrying
-		 * a request at the exact same intervals, they are more likely to cause failures for each other).
-		 */
-		exports.tenRetriesInAboutThirtyMinutes = {
-		    retries: 10,
-		    factor: 1.96821,
-		    randomize: true,
-		};
-		/**
-		 * Short & sweet, five retries in five minutes and then bail.
-		 */
-		exports.fiveRetriesInFiveMinutes = {
-		    retries: 5,
-		    factor: 3.86,
-		};
-		/**
-		 * This policy is just to keep the tests running fast.
-		 */
-		exports.rapidRetryPolicy = {
-		    minTimeout: 0,
-		    maxTimeout: 1,
-		};
-		const policies = {
-		    tenRetriesInAboutThirtyMinutes: exports.tenRetriesInAboutThirtyMinutes,
-		    fiveRetriesInFiveMinutes: exports.fiveRetriesInFiveMinutes,
-		    rapidRetryPolicy: exports.rapidRetryPolicy,
-		};
-		exports.default = policies;
-		
-	} (retryPolicies));
-	return retryPolicies;
 }
 
 var hasRequiredWebClient;
@@ -55892,7 +55982,7 @@ function requireWebClient () {
 	Object.defineProperty(WebClient, "__esModule", { value: true });
 	WebClient.WebClient = WebClient.WebClientEvent = void 0;
 	WebClient.buildThreadTsWarningMessage = buildThreadTsWarningMessage;
-	const node_path_1 = require$$1$6;
+	const node_path_1 = require$$1$5;
 	const node_querystring_1 = require$$1$7;
 	const node_util_1 = require$$1$2;
 	const node_zlib_1 = __importDefault(require$$3$3);
@@ -55900,7 +55990,7 @@ function requireWebClient () {
 	const form_data_1 = __importDefault(requireForm_data());
 	const is_electron_1 = __importDefault(requireIsElectron());
 	const is_stream_1 = __importDefault(requireIsStream());
-	const p_queue_1 = __importDefault(requireDist$3());
+	const p_queue_1 = __importDefault(requireDist$2());
 	const p_retry_1 = __importStar(requirePRetry());
 	const errors_1 = requireErrors();
 	const file_upload_1 = requireFileUpload();
@@ -55937,7 +56027,7 @@ function requireWebClient () {
 	/**
 	 * A client for Slack's Web API
 	 *
-	 * This client provides an alias for each {@link https://api.slack.com/methods|Web API method}. Each method is
+	 * This client provides an alias for each {@link https://docs.slack.dev/reference/methods|Web API method}. Each method is
 	 * a convenience wrapper for calling the {@link WebClient#apiCall} method using the method name as the first parameter.
 	 */
 	let WebClient$1 = class WebClient extends methods_1.Methods {
@@ -56001,7 +56091,7 @@ function requireWebClient () {
 	    }
 	    /**
 	     * Generic method for calling a Web API method
-	     * @param method - the Web API method to call {@link https://api.slack.com/methods}
+	     * @param method - the Web API method to call {@link https://docs.slack.dev/reference/methods}
 	     * @param options - options
 	     */
 	    apiCall(method_1) {
@@ -56029,7 +56119,7 @@ function requireWebClient () {
 	                result.response_metadata.warnings.forEach(this.logger.warn.bind(this.logger));
 	            }
 	            // log warnings and errors in response metadata messages
-	            // related to https://api.slack.com/changelog/2016-09-28-response-metadata-is-on-the-way
+	            // related to https://docs.slack.dev/changelog/2016/09/28/response-metadata-is-on-the-way
 	            if (result.response_metadata !== undefined && result.response_metadata.messages !== undefined) {
 	                for (const msg of result.response_metadata.messages) {
 	                    const errReg = /\[ERROR\](.*)/;
@@ -56137,13 +56227,13 @@ function requireWebClient () {
 	     * This wrapper method provides an easy way to upload files using the following endpoints:
 	     *
 	     * **#1**: For each file submitted with this method, submit filenames
-	     * and file metadata to {@link https://api.slack.com/methods/files.getUploadURLExternal files.getUploadURLExternal} to request a URL to
+	     * and file metadata to {@link https://docs.slack.dev/reference/methods/files.getuploadurlexternal files.getUploadURLExternal} to request a URL to
 	     * which to send the file data to and an id for the file
 	     *
 	     * **#2**: for each returned file `upload_url`, upload corresponding file to
 	     * URLs returned from step 1 (e.g. https://files.slack.com/upload/v1/...\")
 	     *
-	     * **#3**: Complete uploads {@link https://api.slack.com/methods/files.completeUploadExternal files.completeUploadExternal}
+	     * **#3**: Complete uploads {@link https://docs.slack.dev/reference/methods/files.completeuploadexternal files.completeUploadExternal}
 	     * @param options
 	     */
 	    filesUploadV2(options) {
@@ -56532,13 +56622,13 @@ function requireWebClient () {
 	 * @param logger instance of web clients logger
 	 */
 	function warnDeprecations(method, logger) {
-	    const deprecatedMethods = ['workflows.'];
+	    const deprecatedMethods = ['workflows.stepCompleted', 'workflows.stepFailed', 'workflows.updateStep'];
 	    const isDeprecated = deprecatedMethods.some((depMethod) => {
 	        const re = new RegExp(`^${depMethod}`);
 	        return re.test(method);
 	    });
 	    if (isDeprecated) {
-	        logger.warn(`${method} is deprecated. Please check on https://api.slack.com/methods for an alternative.`);
+	        logger.warn(`${method} is deprecated. Please check on https://docs.slack.dev/reference/methods for an alternative.`);
 	    }
 	}
 	/**
@@ -56553,9 +56643,10 @@ function requireWebClient () {
 	    const hasAttachments = (args) => Array.isArray(args.attachments) && args.attachments.length;
 	    const missingAttachmentFallbackDetected = (args) => Array.isArray(args.attachments) &&
 	        args.attachments.some((attachment) => !attachment.fallback || attachment.fallback.trim() === '');
-	    const isEmptyText = (args) => args.text === undefined || args.text === null || args.text === '';
+	    const isEmptyText = (args) => (args.text === undefined || args.text === null || args.text === '') &&
+	        (args.markdown_text === undefined || args.markdown === null || args.markdown_text === '');
 	    const buildMissingTextWarning = () => `The top-level \`text\` argument is missing in the request payload for a ${method} call - It's a best practice to always provide a \`text\` argument when posting a message. The \`text\` is used in places where the content cannot be rendered such as: system push notifications, assistive technology such as screen readers, etc.`;
-	    const buildMissingFallbackWarning = () => `Additionally, the attachment-level \`fallback\` argument is missing in the request payload for a ${method} call - To avoid this warning, it is recommended to always provide a top-level \`text\` argument when posting a message. Alternatively, you can provide an attachment-level \`fallback\` argument, though this is now considered a legacy field (see https://api.slack.com/reference/messaging/attachments#legacy_fields for more details).`;
+	    const buildMissingFallbackWarning = () => `Additionally, the attachment-level \`fallback\` argument is missing in the request payload for a ${method} call - To avoid this warning, it is recommended to always provide a top-level \`text\` argument when posting a message. Alternatively, you can provide an attachment-level \`fallback\` argument, though this is now considered a legacy field (see https://docs.slack.dev/legacy/legacy-messaging/legacy-secondary-message-attachments for more details).`;
 	    if (isTargetMethod && typeof options === 'object') {
 	        if (hasAttachments(options)) {
 	            if (missingAttachmentFallbackDetected(options) && isEmptyText(options)) {
@@ -56623,30 +56714,6 @@ function requireWebClient () {
 	return WebClient;
 }
 
-var request = {};
-
-var hasRequiredRequest;
-
-function requireRequest () {
-	if (hasRequiredRequest) return request;
-	hasRequiredRequest = 1;
-	Object.defineProperty(request, "__esModule", { value: true });
-	
-	return request;
-}
-
-var response = {};
-
-var hasRequiredResponse;
-
-function requireResponse () {
-	if (hasRequiredResponse) return response;
-	hasRequiredResponse = 1;
-	Object.defineProperty(response, "__esModule", { value: true });
-	
-	return response;
-}
-
 var hasRequiredDist;
 
 function requireDist () {
@@ -56672,21 +56739,22 @@ function requireDist () {
 		    return (mod && mod.__esModule) ? mod : { "default": mod };
 		};
 		Object.defineProperty(exports, "__esModule", { value: true });
-		exports.addAppMetadata = exports.retryPolicies = exports.ErrorCode = exports.LogLevel = exports.WebClientEvent = exports.WebClient = void 0;
+		exports.WebClientEvent = exports.WebClient = exports.retryPolicies = exports.LogLevel = exports.addAppMetadata = exports.ErrorCode = void 0;
+		var errors_1 = requireErrors();
+		Object.defineProperty(exports, "ErrorCode", { enumerable: true, get: function () { return errors_1.ErrorCode; } });
+		var instrument_1 = requireInstrument();
+		Object.defineProperty(exports, "addAppMetadata", { enumerable: true, get: function () { return instrument_1.addAppMetadata; } });
+		var logger_1 = requireLogger();
+		Object.defineProperty(exports, "LogLevel", { enumerable: true, get: function () { return logger_1.LogLevel; } });
+		var retry_policies_1 = requireRetryPolicies();
+		Object.defineProperty(exports, "retryPolicies", { enumerable: true, get: function () { return __importDefault(retry_policies_1).default; } });
+		__exportStar(requireRequest(), exports);
+		__exportStar(requireResponse(), exports);
 		var WebClient_1 = requireWebClient();
 		Object.defineProperty(exports, "WebClient", { enumerable: true, get: function () { return WebClient_1.WebClient; } });
 		Object.defineProperty(exports, "WebClientEvent", { enumerable: true, get: function () { return WebClient_1.WebClientEvent; } });
-		var logger_1 = requireLogger();
-		Object.defineProperty(exports, "LogLevel", { enumerable: true, get: function () { return logger_1.LogLevel; } });
-		var errors_1 = requireErrors();
-		Object.defineProperty(exports, "ErrorCode", { enumerable: true, get: function () { return errors_1.ErrorCode; } });
-		var retry_policies_1 = requireRetryPolicies();
-		Object.defineProperty(exports, "retryPolicies", { enumerable: true, get: function () { return __importDefault(retry_policies_1).default; } });
-		var instrument_1 = requireInstrument();
-		Object.defineProperty(exports, "addAppMetadata", { enumerable: true, get: function () { return instrument_1.addAppMetadata; } });
+		// methods must be exported after WebClient
 		__exportStar(requireMethods(), exports);
-		__exportStar(requireRequest(), exports);
-		__exportStar(requireResponse(), exports);
 		
 	} (dist$3));
 	return dist$3;
@@ -57042,6 +57110,29 @@ function formatConfigChangesForSlack(analysis) {
     return configSection;
 }
 
+const COMPONENT_TAG = /^([A-Za-z0-9][A-Za-z0-9_.-]*)\/(v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/;
+/**
+ * Parses a release tag. `<component>/vX.Y.Z[-pre]` yields a component and a
+ * version; anything else (including plain `vX.Y.Z`) is returned unchanged.
+ */
+function parseReleaseTag(tag) {
+    const match = COMPONENT_TAG.exec(tag.trim());
+    if (match) {
+        return { component: match[1], version: match[2] };
+    }
+    return { version: tag };
+}
+/**
+ * Finds an image location in the release body, on a line such as
+ * `Image: europe-docker.pkg.dev/project/repo/aggkit:v0.13.0`.
+ */
+function findImageInBody(body) {
+    if (!body)
+        return undefined;
+    const match = /^[\s>*_-]*(?:docker\s+)?image(?:\s+location)?\s*:\s*`?([^\s`]+)`?\s*$/im.exec(body);
+    return match?.[1];
+}
+
 /**
  * Analyzes release notes for e2e workflow links
  */
@@ -57352,6 +57443,15 @@ async function sendReleaseNotification(token, channel, notification) {
         !e2eTestsText) {
         message = '🎉 New release is now available!';
     }
+    const { component, version } = parseReleaseTag(notification.version);
+    // Component tags say where the image is; plain tags only when asked to
+    const imageLocation = notification.imageLocation ||
+        (component ? findImageInBody(notification.releaseNotes) : undefined);
+    if (imageLocation) {
+        if (message)
+            message += '\n\n';
+        message += `📦 Image: \`${imageLocation}\``;
+    }
     if (notification.releaseUrl) {
         if (message)
             message += '\n\n'; // Add spacing if there's content above
@@ -57373,11 +57473,12 @@ async function sendReleaseNotification(token, channel, notification) {
     }
     // Create the text with repository name first for fallback (this becomes the title)
     let messageText = `${releaseEmoji} ${releaseType}: `;
+    const displayVersion = component ? `${component} ${version}` : version;
     if (notification.repositoryName) {
-        messageText += `\`${notification.repositoryName}\` ${notification.version}`;
+        messageText += `\`${notification.repositoryName}\` ${displayVersion}`;
     }
     else {
-        messageText += notification.version;
+        messageText += displayVersion;
     }
     try {
         const result = await slack.chat.postMessage({
@@ -57440,6 +57541,7 @@ async function run() {
             '';
         const repositoryName = coreExports.getInput('repository-name') ||
             `${githubExports.context.repo.owner}/${githubExports.context.repo.repo}`;
+        const imageLocation = coreExports.getInput('image-location');
         if (!releaseVersion) {
             throw new Error('No release version found. This action should be triggered by a release event or provide release-version input.');
         }
@@ -57455,7 +57557,8 @@ async function run() {
             releaseUrl: releaseUrl,
             releaseNotes: releaseBody,
             customMessage: customMessage,
-            repositoryName: repositoryName
+            repositoryName: repositoryName,
+            imageLocation: imageLocation || undefined
         });
         coreExports.info('✅ Release notification sent successfully!');
     }

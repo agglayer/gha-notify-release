@@ -8,6 +8,7 @@ import {
   analyzeConfigChanges,
   formatConfigChangesForSlack
 } from './config-analysis.js'
+import { parseReleaseTag, findImageInBody } from './tag.js'
 import { analyzeE2ETests, formatE2ETestsForSlack } from './e2e-analysis.js'
 
 export interface ReleaseNotification {
@@ -16,6 +17,7 @@ export interface ReleaseNotification {
   releaseNotes?: string
   customMessage?: string
   repositoryName?: string
+  imageLocation?: string
 }
 
 /**
@@ -95,6 +97,17 @@ export async function sendReleaseNotification(
     message = '🎉 New release is now available!'
   }
 
+  const { component, version } = parseReleaseTag(notification.version)
+
+  // Component tags say where the image is; plain tags only when asked to
+  const imageLocation =
+    notification.imageLocation ||
+    (component ? findImageInBody(notification.releaseNotes) : undefined)
+  if (imageLocation) {
+    if (message) message += '\n\n'
+    message += `📦 Image: \`${imageLocation}\``
+  }
+
   if (notification.releaseUrl) {
     if (message) message += '\n\n' // Add spacing if there's content above
     message += `🔗 <${notification.releaseUrl}|View Release>`
@@ -115,10 +128,11 @@ export async function sendReleaseNotification(
 
   // Create the text with repository name first for fallback (this becomes the title)
   let messageText = `${releaseEmoji} ${releaseType}: `
+  const displayVersion = component ? `${component} ${version}` : version
   if (notification.repositoryName) {
-    messageText += `\`${notification.repositoryName}\` ${notification.version}`
+    messageText += `\`${notification.repositoryName}\` ${displayVersion}`
   } else {
-    messageText += notification.version
+    messageText += displayVersion
   }
 
   try {
