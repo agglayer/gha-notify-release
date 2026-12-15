@@ -96,7 +96,7 @@ jobs:
 
 Tags of the form `<component>/vX.Y.Z[-pre]` (for example `aggkit/v0.13.0-rc.1`) are recognised alongside plain `vX.Y.Z` tags. The notification names the component and the version, and shows the image location from `image-location` or the release body. Plain tags produce exactly the same message as before.
 
-```
+```text
 🚀 New Release: `owner/repo` aggkit v0.13.0-rc.1
 
 📦 Image: `europe-docker.pkg.dev/project/repo/aggkit`

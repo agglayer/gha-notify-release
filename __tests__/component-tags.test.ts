@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const mockPostMessage = jest.fn<any>()
+const mockPostMessage = jest.fn<(arg: unknown) => Promise<unknown>>()
 jest.mock('@slack/web-api', () => ({
   WebClient: jest.fn().mockImplementation(() => ({
     chat: { postMessage: mockPostMessage }
