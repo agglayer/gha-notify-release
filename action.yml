@@ -26,6 +26,9 @@ inputs:
   repository-name:
     description: 'Repository name (owner/repo format)'
     required: false
+  image-location:
+    description: 'Where the released image is published (for example an Artifact Registry or ghcr.io path). For component tags (<component>/vX.Y.Z) it falls back to an "Image: <location>" line in the release body. Plain tags show it only when set.'
+    required: false
 
 outputs:
   notification-sent:

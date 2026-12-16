@@ -27,6 +27,8 @@ export async function run(): Promise<void> {
       core.getInput('repository-name') ||
       `${github.context.repo.owner}/${github.context.repo.repo}`
 
+    const imageLocation = core.getInput('image-location')
+
     if (!releaseVersion) {
       throw new Error(
         'No release version found. This action should be triggered by a release event or provide release-version input.'
@@ -47,7 +49,8 @@ export async function run(): Promise<void> {
       releaseUrl: releaseUrl,
       releaseNotes: releaseBody,
       customMessage: customMessage,
-      repositoryName: repositoryName
+      repositoryName: repositoryName,
+      imageLocation: imageLocation || undefined
     })
 
     core.info('✅ Release notification sent successfully!')

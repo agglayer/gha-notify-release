@@ -90,6 +90,19 @@ jobs:
 | `release-body` | Release notes content | Auto-detected from release event | Release notes markdown |
 | `custom-message` | Custom message to include | None | `🎉 New release available!` |
 | `repository-name` | Repository name | Auto-detected from context | `owner/repo` |
+| `image-location` | Where the image is published | For component tags, an `Image: <location>` line of the release body; otherwise none | `europe-docker.pkg.dev/project/repo/aggkit` |
+
+### Component tags
+
+Tags of the form `<component>/vX.Y.Z[-pre]` (for example `aggkit/v0.13.0-rc.1`) are recognised alongside plain `vX.Y.Z` tags. The notification names the component and the version, and shows the image location from `image-location` or the release body. Plain tags produce exactly the same message as before.
+
+```text
+🚀 New Release: `owner/repo` aggkit v0.13.0-rc.1
+
+📦 Image: `europe-docker.pkg.dev/project/repo/aggkit`
+
+🔗 View Release
+```
 
 > **Note**: When triggered by a `release` event, all release information is automatically extracted from the GitHub context. You only need to provide inputs if you want to override the defaults or use the action outside of release events.
 
